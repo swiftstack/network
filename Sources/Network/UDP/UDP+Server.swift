@@ -1,4 +1,4 @@
-import Log
+import Logging
 import Platform
 
 extension UDP {
@@ -59,11 +59,11 @@ extension UDP {
         }
 
         func handleData (bytes: [UInt8], from: Network.Socket.Address) async {
-            await Log.warning("unhandled client: \(from)")
+            logger.warning("unhandled client: \(from)")
         }
 
         func handleError (_ error: Swift.Error) async {
-            await Log.error(String(describing: error))
+            logger.error("\(String(describing: error))")
         }
     }
 }

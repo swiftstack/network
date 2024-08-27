@@ -1,4 +1,4 @@
-import Log
+import Logging
 import Platform
 
 extension TCP {
@@ -60,7 +60,7 @@ extension TCP {
 
         func handleClient (_ socket: Socket) async {
             try? socket.close()
-            await Log.warning("unhandled client")
+            logger.warning("unhandled client")
         }
 
         func handleError (_ error: Swift.Error) async {
@@ -70,7 +70,7 @@ extension TCP {
             case let error as Network.Socket.Error
             where error == .connectionReset: break
             /* log other errors */
-            default: await Log.error(String(describing: error))
+            default: logger.error("\(String(describing: error))")
             }
         }
     }

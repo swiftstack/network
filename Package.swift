@@ -13,12 +13,19 @@ let package = Package(
             targets: ["Network"]),
     ],
     dependencies: [
-        .package(name: "Platform"),
-        .package(name: "Event"),
-        .package(name: "Log"),
-        .package(name: "Stream"),
-        .package(name: "Test"),
-        .package(name: "IPC"),
+        .package(
+            name: "Platform"),
+        .package(
+            name: "Event"),
+        .package(
+            name: "Stream"),
+        .package(
+            name: "Test"),
+        .package(
+            name: "IPC"),
+        .package(
+            url: "https://github.com/apple/swift-log.git",
+            from: "1.0.0"),
     ],
     targets: [
         .target(
@@ -27,7 +34,7 @@ let package = Package(
                 .product(name: "Platform", package: "platform"),
                 .product(name: "Event", package: "event"),
                 .product(name: "Stream", package: "stream"),
-                .product(name: "Log", package: "log"),
+                .product(name: "Logging", package: "swift-log"),
             ],
             swiftSettings: swift6),
     ]
