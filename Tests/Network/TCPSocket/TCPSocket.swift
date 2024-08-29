@@ -1,12 +1,13 @@
 import IPC
-import Test
+import Testing
 import Event
 import Platform
 
 @testable import Stream
 @testable import Network
 
-test("Socket default") {
+@Test("TCP Socket default")
+func socketDefault() async throws {
     let message = [UInt8]("ping".utf8)
 
     Task {
@@ -24,11 +25,11 @@ test("Socket default") {
             .connect(to: "127.0.0.1", port: 3000)
 
         let written = try await socket.send(bytes: message)
-        expect(written == message.count)
+        #expect(written == message.count)
 
         let response = try await socket.receive(maxLength: message.count)
-        expect(response.count == message.count)
-        expect(response == message)
+        #expect(response.count == message.count)
+        #expect(response == message)
 
         await loop.terminate()
     }
@@ -36,7 +37,8 @@ test("Socket default") {
     await loop.run()
 }
 
-test("Socket IPv4") {
+@Test("TCP Socket IPv4")
+func socketIPv4() async throws {
     let message = [UInt8]("ping".utf8)
 
     Task {
@@ -54,11 +56,11 @@ test("Socket IPv4") {
             .connect(to: "127.0.0.1", port: 3001)
 
         let written = try await socket.send(bytes: message)
-        expect(written == message.count)
+        #expect(written == message.count)
 
         let response = try await socket.receive(maxLength: message.count)
-        expect(response.count == message.count)
-        expect(response == message)
+        #expect(response.count == message.count)
+        #expect(response == message)
 
         await loop.terminate()
     }
@@ -66,7 +68,8 @@ test("Socket IPv4") {
     await loop.run()
 }
 
-test("Socket IPv6") {
+@Test("Socket IPv6")
+func socketIPv6() async throws {
     let message = [UInt8]("ping".utf8)
 
     Task {
@@ -84,11 +87,11 @@ test("Socket IPv6") {
             .connect(to: "::1", port: 3003)
 
         let written = try await socket.send(bytes: message)
-        expect(written == message.count)
+        #expect(written == message.count)
 
         let response = try await socket.receive(maxLength: message.count)
-        expect(response.count == message.count)
-        expect(response == message)
+        #expect(response.count == message.count)
+        #expect(response == message)
 
         await loop.terminate()
     }
@@ -96,7 +99,8 @@ test("Socket IPv6") {
     await loop.run()
 }
 
-test("Socket Unix") {
+@Test("Socket Unix")
+func socketUnix() async throws {
     let message = [UInt8]("ping".utf8)
 
     #if os(macOS)
@@ -128,11 +132,11 @@ test("Socket Unix") {
             .connect(to: address)
 
         let written = try await socket.send(bytes: message)
-        expect(written == message.count)
+        #expect(written == message.count)
 
         let response = try await socket.receive(maxLength: message.count)
-        expect(response.count == message.count)
-        expect(response == message)
+        #expect(response.count == message.count)
+        #expect(response == message)
 
         await loop.terminate()
     }
@@ -140,8 +144,8 @@ test("Socket Unix") {
     await loop.run()
 }
 
-#if os(Linux)
-test("Socket Unix Sequenced") {
+@Test("Socket Unix Sequenced")
+func socketUnixSequenced() async throws {
     let message = [UInt8]("ping".utf8)
 
     unlink("/tmp/testsequenced.sock")
@@ -168,17 +172,14 @@ test("Socket Unix Sequenced") {
                 .connect(to: "/tmp/testsequenced.sock")
 
         let written = try await socket.send(bytes: message)
-        expect(written == message.count)
+        #expect(written == message.count)
 
         let response = try await socket.receive(maxLength: message.count)
-        expect(response.count == message.count)
-        expect(response == message)
+        #expect(response.count == message.count)
+        #expect(response == message)
 
         await loop.terminate()
     }
 
     await loop.run()
 }
-#endif
-
-await run()

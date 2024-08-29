@@ -20,12 +20,13 @@ let package = Package(
         .package(
             name: "Stream"),
         .package(
-            name: "Test"),
-        .package(
             name: "IPC"),
         .package(
             url: "https://github.com/apple/swift-log.git",
             from: "1.0.0"),
+        .package(
+            url: "https://github.com/apple/swift-testing.git",
+            from: "0.12.0"),
     ],
     targets: [
         .target(
@@ -35,6 +36,14 @@ let package = Package(
                 .product(name: "Event", package: "event"),
                 .product(name: "Stream", package: "stream"),
                 .product(name: "Logging", package: "swift-log"),
+            ],
+            swiftSettings: swift6),
+        .testTarget(
+            name: "Tests",
+            dependencies: [
+                .target(name: "Network"),
+                .product(name: "IPC", package: "ipc"),
+                .product(name: "Testing", package: "swift-testing"),
             ],
             swiftSettings: swift6),
     ]
@@ -48,41 +57,6 @@ let swift6: [SwiftSetting] = [
     .enableUpcomingFeature("ImplicitOpenExistentials"),
     .enableUpcomingFeature("BareSlashRegexLiterals"),
 ]
-
-// MARK: - tests
-
-testTarget("Network") { test in
-    test("Abstractions")
-    test("Address")
-    test("DNS")
-    test("DNSMessage")
-    test("IP")
-    test("Socket")
-    test("SystemLogger")
-    test("TCPClient")
-    test("TCPServer")
-    test("TCPSocket")
-    test("TCPStream")
-    test("UDPServer")
-    test("UDPSocket")
-}
-
-func testTarget(_ target: String, task: ((String) -> Void) -> Void) {
-    task { test in addTest(target: target, name: test) }
-}
-
-func addTest(target: String, name: String) {
-    package.targets.append(
-        .executableTarget(
-            name: "Tests/\(target)/\(name)",
-            dependencies: [
-                .target(name: "Network"),
-                .product(name: "IPC", package: "ipc"),
-                .product(name: "Test", package: "test"),
-            ],
-            path: "Tests/\(target)/\(name)",
-            swiftSettings: swift6))
-}
 
 // MARK: - custom package source
 

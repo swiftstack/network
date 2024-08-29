@@ -1,10 +1,42 @@
-import Test
+import Testing
 import Event
 import Platform
 
 @testable import Network
 
-test("UDP IPv4 Socket") {
+@Test("UDP Socket default")
+func udpSocketDefault() async throws {
+    let message = [UInt8]("ping".utf8)
+
+    Task {
+        let server = try! Socket.Address("127.0.0.1", port: 3002)
+        let socket = try UDP.Socket()
+            .bind(to: server)
+
+        let result = try await socket.receive(maxLength: message.count)
+        _ = try await socket.send(bytes: result.bytes, to: result.from)
+    }
+
+    Task {
+        let server = try! Socket.Address("127.0.0.1", port: 3002)
+        let socket = try UDP.Socket()
+
+        let written = try await socket.send(bytes: message, to: server)
+        #expect(written == message.count)
+
+        let result = try await socket.receive(maxLength: message.count)
+        #expect(result.from == server)
+        #expect(result.bytes.count == message.count)
+        #expect(result.bytes == message)
+
+        await loop.terminate()
+    }
+
+    await loop.run()
+}
+
+@Test("UDP Socket IPv4")
+func udpSocketIPv4() async throws {
     let message = [UInt8]("ping".utf8)
 
     Task {
@@ -21,12 +53,12 @@ test("UDP IPv4 Socket") {
         let socket = try UDP.Socket(family: .inet)
 
         let written = try await socket.send(bytes: message, to: server)
-        expect(written == message.count)
+        #expect(written == message.count)
 
         let result = try await socket.receive(maxLength: message.count)
-        expect(result.from == server)
-        expect(result.bytes.count == message.count)
-        expect(result.bytes == message)
+        #expect(result.from == server)
+        #expect(result.bytes.count == message.count)
+        #expect(result.bytes == message)
 
         await loop.terminate()
     }
@@ -34,7 +66,8 @@ test("UDP IPv4 Socket") {
     await loop.run()
 }
 
-test("UDP IPv6 Socket") {
+@Test("UDP Socket IPv6")
+func udpSocketIPv6() async throws {
     let message = [UInt8]("ping".utf8)
 
     Task {
@@ -51,12 +84,12 @@ test("UDP IPv6 Socket") {
         let socket = try UDP.Socket(family: .inet6)
 
         let written = try await socket.send(bytes: message, to: server)
-        expect(written == message.count)
+        #expect(written == message.count)
 
         let result = try await socket.receive(maxLength: message.count)
-        expect(result.from == server)
-        expect(result.bytes.count == message.count)
-        expect(result.bytes == message)
+        #expect(result.from == server)
+        #expect(result.bytes.count == message.count)
+        #expect(result.bytes == message)
 
         await loop.terminate()
     }
@@ -64,7 +97,8 @@ test("UDP IPv6 Socket") {
     await loop.run()
 }
 
-test("UDP Unix Socket") {
+@Test("UDP Socket Unix")
+func udpSocketUnix() async throws {
     let message = [UInt8]("ping".utf8)
 
     #if os(macOS)
@@ -94,17 +128,15 @@ test("UDP Unix Socket") {
             .bind(to: client)
 
         let written = try await socket.send(bytes: message, to: server)
-        expect(written == message.count)
+        #expect(written == message.count)
 
         let result = try await socket.receive(maxLength: message.count)
-        expect(result.from == server)
-        expect(result.bytes.count == message.count)
-        expect(result.bytes == message)
+        #expect(result.from == server)
+        #expect(result.bytes.count == message.count)
+        #expect(result.bytes == message)
 
         await loop.terminate()
     }
 
     await loop.run()
 }
-
-await run()

@@ -1,11 +1,12 @@
-import Test
+import Testing
 import Event
 import Platform
 
 @testable import Stream
 @testable import Network
 
-test("NetworkStream") {
+@Test("NetworkStream")
+func networkStream() async throws {
     let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
 
     Task {
@@ -17,19 +18,19 @@ test("NetworkStream") {
         let stream = TCP.Stream(socket: server)
 
         var buffer = [UInt8](repeating: 0, count: 5)
-        expect(try await stream.read(to: &buffer) == 5)
-        expect(buffer == fiveBytes)
+        #expect(try await stream.read(to: &buffer) == 5)
+        #expect(buffer == fiveBytes)
 
-        expect(try await stream.write(from: fiveBytes) == 5)
+        #expect(try await stream.write(from: fiveBytes) == 5)
     }
 
     Task {
         let client = try await TCP.Socket().connect(to: "127.0.0.1", port: 7000)
         let stream = TCP.Stream(socket: client)
-        expect(try await stream.write(from: fiveBytes) == 5)
+        #expect(try await stream.write(from: fiveBytes) == 5)
 
         var buffer = [UInt8](repeating: 0, count: 5)
-        expect(try await stream.read(to: &buffer) == 5)
+        #expect(try await stream.read(to: &buffer) == 5)
 
         await loop.terminate()
     }
@@ -37,8 +38,8 @@ test("NetworkStream") {
     await loop.run()
 }
 
-#if os(macOS)
-test("NetworkStreamError") {
+@Test("NetworkStreamError")
+func networkStreamError() async throws {
     Task {
         let listener = try TCP.Socket()
             .bind(to: "127.0.0.1", port: 7001)
@@ -53,11 +54,10 @@ test("NetworkStreamError") {
         try client.close()
 
         var buffer = [UInt8](repeating: 0, count: 100)
-        // FIXME: hangs on linux
-        await expect(throws: Socket.Error.badDescriptor) {
+        await #expect(throws: Socket.Error.badDescriptor) {
             _ = try await stream.read(to: &buffer)
         }
-        await expect(throws: Socket.Error.badDescriptor) {
+        await #expect(throws: Socket.Error.badDescriptor) {
             _ = try await stream.write(from: buffer)
         }
 
@@ -66,6 +66,3 @@ test("NetworkStreamError") {
 
     await loop.run()
 }
-#endif
-
-await run()
