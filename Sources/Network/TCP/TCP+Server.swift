@@ -21,9 +21,12 @@ extension TCP {
             self.socket = socket
         }
 
-        public init(host: String, reusePort: Int) throws {
-            try self.init(host: host, port: reusePort)
+        public init(host: String, reusePort port: Int) throws {
+            let socket = try TCP.Socket()
+            // should be set before bind
             socket.socket.reusePort = true
+            try socket.bind(to: host, port: port)
+            self.socket = socket
         }
 
         deinit {
