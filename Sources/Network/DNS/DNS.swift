@@ -1,9 +1,11 @@
 import Platform
 
 struct DNS {
+    // FIXME:
+    @MainActor
     static var cache = [String: [IPAddress]]()
 
-    static var nameservers: [String] = ["1.1.1.1"]
+    static let nameservers: [String] = ["1.1.1.1"]
 
     static func makeRequest(
         query: Message,
@@ -24,8 +26,8 @@ struct DNS {
         deadline: Instant? = nil
     ) async throws -> [IPAddress] {
         // TODO: separate by resource type
-        guard cache[domain] == nil else {
-            return cache[domain]!
+        guard await cache[domain] == nil else {
+            return await cache[domain]!
         }
 
         let response = try await makeRequest(
@@ -42,7 +44,9 @@ struct DNS {
             return result
         }
 
-        cache[domain] = result
+        await MainActor.run {
+            cache[domain] = result
+        }
         return result
     }
 }

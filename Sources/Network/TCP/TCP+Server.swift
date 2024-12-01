@@ -9,8 +9,8 @@ extension TCP {
             return socket.selfAddress!.description
         }
 
-        public typealias OnClient = (TCP.Socket) async -> Void
-        public typealias OnError = (Swift.Error) async -> Void
+        public typealias OnClient = @Sendable (TCP.Socket) async -> Void
+        public typealias OnError = @Sendable (Swift.Error) async -> Void
 
         lazy var onClient: OnClient = handleClient
         lazy var onError: OnError = handleError

@@ -68,8 +68,8 @@ extension Message {
                 guard offset + count <= bytes.count else {
                     throw DNS.Error.invalidName
                 }
-                let part = [UInt8](bytes[offset..<offset + count]) + [0]
-                nameParts.append(String(cString: part))
+                let part = bytes[offset..<offset + count]
+                nameParts.append(String(decoding: part, as: UTF8.self))
                 offset += count
             }
             return nameParts.joined(separator: ".")

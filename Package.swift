@@ -1,4 +1,4 @@
-// swift-tools-version:5.9
+// swift-tools-version:6.0
 import PackageDescription
 
 let package = Package(
@@ -24,9 +24,6 @@ let package = Package(
         .package(
             url: "https://github.com/apple/swift-log.git",
             from: "1.0.0"),
-        .package(
-            url: "https://github.com/apple/swift-testing.git",
-            from: "0.12.0"),
     ],
     targets: [
         .target(
@@ -36,27 +33,15 @@ let package = Package(
                 .product(name: "Event", package: "event"),
                 .product(name: "Stream", package: "stream"),
                 .product(name: "Logging", package: "swift-log"),
-            ],
-            swiftSettings: swift6),
+            ]),
         .testTarget(
             name: "Tests",
             dependencies: [
                 .target(name: "Network"),
                 .product(name: "IPC", package: "ipc"),
-                .product(name: "Testing", package: "swift-testing"),
-            ],
-            swiftSettings: swift6),
+            ]),
     ]
 )
-
-let swift6: [SwiftSetting] = [
-    .enableUpcomingFeature("ConciseMagicFile"),
-    .enableUpcomingFeature("ForwardTrailingClosures"),
-    .enableUpcomingFeature("ExistentialAny"),
-    .enableUpcomingFeature("StrictConcurrency"),
-    .enableUpcomingFeature("ImplicitOpenExistentials"),
-    .enableUpcomingFeature("BareSlashRegexLiterals"),
-]
 
 // MARK: - custom package source
 

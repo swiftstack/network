@@ -160,10 +160,11 @@ extension sockaddr_in6 {
 extension sockaddr_un {
     var address: String {
         var path = self.sun_path
-        let size = MemoryLayout.size(ofValue: path)
-        var bytes = [Int8](repeating: 0, count: size)
-        memcpy(&bytes, &path, size-1)
-        return String(cString: bytes)
+        return withUnsafeBytes(of: &path) { buffer in
+            let index = buffer.firstIndex(of: 0) ?? buffer.endIndex
+            guard index > buffer.startIndex else { return .init() }
+            return .init(decoding: buffer[..<index], as: UTF8.self)
+        }
     }
 
     var family: Int32 {
@@ -196,17 +197,10 @@ extension sockaddr_un {
 
 // MARK: CustomStringConvertible
 
-#if swift(>=5.10)
 extension sockaddr_in: @retroactive CustomStringConvertible {}
 extension sockaddr_in6: @retroactive CustomStringConvertible {}
 extension in_addr: @retroactive CustomStringConvertible {}
 extension in6_addr: @retroactive CustomStringConvertible {}
-#else
-extension sockaddr_in: CustomStringConvertible {}
-extension sockaddr_in6: CustomStringConvertible {}
-extension in_addr: CustomStringConvertible {}
-extension in6_addr: CustomStringConvertible {}
-#endif
 
 extension sockaddr_in {
     public var description: String {
@@ -222,28 +216,41 @@ extension sockaddr_in6 {
 
 extension in_addr {
     public var description: String {
-        var bytes = [Int8](repeating: 0, count: Int(INET_ADDRSTRLEN) + 1)
-        var addr = self
-        guard
-            inet_ntop(AF_INET, &addr, &bytes, socklen_t(INET_ADDRSTRLEN)) != nil
-        else {
-            return ""
+        .init(unsafeUninitializedCapacity: Int(INET_ADDRSTRLEN)) { buffer in
+            buffer.initialize(repeating: 0)
+            var addr = self
+            guard
+                inet_ntop(
+                    AF_INET,
+                    &addr,
+                    buffer.baseAddress,
+                    socklen_t(INET_ADDRSTRLEN)
+                ) != nil
+            else {
+                return 0
+            }
+            return buffer.firstIndex(of: 0) ?? 0
         }
-        return String(cString: bytes)
     }
 }
 
 extension in6_addr {
     public var description: String {
-        var bytes = [Int8](repeating: 0, count: Int(INET6_ADDRSTRLEN) + 1)
-        var addr = self
-        guard
-            inet_ntop(AF_INET6, &addr, &bytes, socklen_t(INET6_ADDRSTRLEN))
-                != nil
-        else {
-            return ""
+        .init(unsafeUninitializedCapacity: Int(INET6_ADDRSTRLEN)) { buffer in
+            buffer.initialize(repeating: 0)
+            var addr = self
+            guard
+                inet_ntop(
+                    AF_INET6,
+                    &addr,
+                    buffer.baseAddress,
+                    socklen_t(INET6_ADDRSTRLEN)
+                ) != nil
+            else {
+                return 0
+            }
+            return buffer.firstIndex(of: 0) ?? 0
         }
-        return String(cString: bytes)
     }
 }
 
@@ -270,19 +277,11 @@ extension in6_addr {
 
 // Equatable
 
-#if swift(>=5.10)
 extension sockaddr_in: @retroactive Equatable {}
 extension sockaddr_in6: @retroactive Equatable {}
 extension sockaddr_un: @retroactive Equatable {}
 extension in_addr: @retroactive Equatable {}
 extension in6_addr: @retroactive Equatable {}
-#else
-extension sockaddr_in: Equatable {}
-extension sockaddr_in6: Equatable {}
-extension sockaddr_un: Equatable {}
-extension in_addr: Equatable {}
-extension in6_addr: Equatable {}
-#endif
 
 protocol NativeStructEquatable {}
 extension sockaddr_in: NativeStructEquatable {}
