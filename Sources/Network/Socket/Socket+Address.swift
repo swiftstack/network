@@ -5,10 +5,9 @@ extension Socket {
         case ip4(sockaddr_in)
         case ip6(sockaddr_in6)
         case unix(sockaddr_un)
-        case unspecified
 
         public enum Family {
-            case inet, inet6, unspecified, unix
+            case inet, inet6, unix
         }
 
         var family: Family {
@@ -16,7 +15,6 @@ extension Socket {
             case .ip4: return .inet
             case .ip6: return .inet6
             case .unix: return .unix
-            case .unspecified: return .unspecified
             }
         }
 
@@ -25,7 +23,6 @@ extension Socket {
             case .ip4: return sockaddr_in.size
             case .ip6: return sockaddr_in6.size
             case .unix: return sockaddr_un.size
-            case .unspecified: return 0
             }
         }
     }
@@ -97,7 +94,6 @@ extension Socket.Address {
         case .inet: self = .ip4(sockaddr_in(storage))
         case .inet6: self = .ip6(sockaddr_in6(storage))
         case .unix: self = .unix(sockaddr_un(storage))
-        case .unspecified: self = .unspecified
         }
     }
 }
@@ -112,7 +108,6 @@ extension Socket.Address.Family {
         case AF_INET: self = .inet
         case AF_INET6: self = .inet6
         case AF_UNIX: self = .unix
-        case AF_UNSPEC: self = .unspecified
         default: return nil
         }
     }
@@ -122,7 +117,6 @@ extension Socket.Address.Family {
         case .inet: return AF_INET
         case .inet6: return AF_INET6
         case .unix: return AF_UNIX
-        case .unspecified: return AF_UNSPEC
         }
     }
 }
@@ -144,7 +138,6 @@ extension Socket.Address: CustomStringConvertible {
         case .ip4(let address): return address.description
         case .ip6(let address): return address.description
         case .unix(let address): return address.address
-        case .unspecified: return "unspecified"
         }
     }
 }
