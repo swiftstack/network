@@ -16,12 +16,12 @@ extension UDP {
         lazy var onData: OnData = handleData
         lazy var onError: OnError = handleError
 
-        public init(host: String, port: Int) throws {
+        public init(host: String, port: Port) throws {
             self.socket = try UDP.Socket()
             try self.socket.bind(to: host, port: port)
         }
 
-        public init(host: String, reusePort: Int) throws {
+        public init(host: String, reusePort: Port) throws {
             try self.init(host: host, port: reusePort)
             socket.socket.reusePort = true
         }

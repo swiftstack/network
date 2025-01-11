@@ -1,6 +1,6 @@
 extension Socket {
     @discardableResult
-    public func bind(to address: String, port: Int) throws -> Self {
+    public func bind(to address: String, port: Port) throws -> Self {
         try bind(to: try Address(address, port: port))
     }
 
@@ -10,7 +10,7 @@ extension Socket {
     }
 
     @discardableResult
-    public func connect(to address: String, port: Int) throws -> Self {
+    public func connect(to address: String, port: Port) throws -> Self {
         try connect(to: try Address(address, port: port))
     }
 

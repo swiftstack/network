@@ -1,6 +1,6 @@
 extension UDP.Socket {
     @discardableResult
-    public func bind(to address: String, port: Int) throws -> Self {
+    public func bind(to address: String, port: Port) throws -> Self {
         try bind(to: try Network.Socket.Address(address, port: port))
     }
 

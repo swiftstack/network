@@ -15,13 +15,13 @@ extension TCP {
         lazy var onClient: OnClient = handleClient
         lazy var onError: OnError = handleError
 
-        public init(host: String, port: Int) throws {
+        public init(host: String, port: Port) throws {
             let socket = try TCP.Socket()
             try socket.bind(to: host, port: port)
             self.socket = socket
         }
 
-        public init(host: String, reusePort port: Int) throws {
+        public init(host: String, reusePort port: Port) throws {
             let socket = try TCP.Socket()
             // should be set before bind
             socket.socket.reusePort = true

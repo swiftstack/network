@@ -11,7 +11,7 @@ struct DNS {
         query: Message,
         deadline: Instant? = nil
     ) async throws -> Message {
-        let server = try! Socket.Address(nameservers.first!, port: 53)
+        let server = try! Socket.Address(nameservers.first!, port: .dns)
         let socket = try UDP.Socket()
 
         _ = try await socket.send(bytes: query.bytes, to: server)

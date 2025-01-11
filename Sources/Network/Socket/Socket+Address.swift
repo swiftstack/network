@@ -43,16 +43,8 @@ extension Socket {
 }
 
 extension Socket.Address {
-    enum Error: String, Swift.Error {
-        case invalidPort = "port should be less than UIn16.max"
-    }
-
-    public init(_ address: String, port: Int? = nil) throws {
+    public init(_ address: String, port: Port? = nil) throws {
         if let port = port {
-            guard port <= UInt16.max else {
-                throw Error.invalidPort
-            }
-
             if let ip4 = try? Socket.Address(ip4: address, port: port) {
                 self = ip4
                 return
@@ -72,11 +64,11 @@ extension Socket.Address {
         throw Socket.Error.invalidArgument
     }
 
-    public init(ip4 address: String, port: Int) throws {
+    public init(ip4 address: String, port: Port) throws {
         self = .ip4(try sockaddr_in(address, port))
     }
 
-    public init(ip6 address: String, port: Int) throws {
+    public init(ip6 address: String, port: Port) throws {
         self = .ip6(try sockaddr_in6(address, port))
     }
 

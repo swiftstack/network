@@ -3,7 +3,7 @@ import Stream
 extension TCP {
     public class Client {
         public let host: String
-        public let port: Int
+        public let port: Port
 
         var stream: Stream?
 
@@ -11,7 +11,7 @@ extension TCP {
             return stream != nil
         }
 
-        public init(host: String, port: Int) {
+        public init(host: String, port: Port) {
             self.host = host
             self.port = port
         }

@@ -105,14 +105,11 @@ extension sockaddr_in {
         self = sockaddr
     }
 
-    public init(_ address: String, _ port: Int) throws {
-        guard
-            let address = try in_addr(address),
-            let port = UInt16(exactly: port)
-        else {
+    public init(_ address: String, _ port: Port) throws {
+        guard let address = try in_addr(address) else {
             throw Socket.Error.invalidArgument
         }
-        try self.init(address, port)
+        try self.init(address, port.rawValue)
     }
 }
 
@@ -146,14 +143,11 @@ extension sockaddr_in6 {
         self = sockaddr
     }
 
-    public init(_ address: String, _ port: Int) throws {
-        guard
-            let address = try in6_addr(address),
-            let port = UInt16(exactly: port)
-        else {
+    public init(_ address: String, _ port: Port) throws {
+        guard let address = try in6_addr(address) else {
             throw Socket.Error.invalidArgument
         }
-        try self.init(address, port)
+        try self.init(address, port.rawValue)
     }
 }
 
