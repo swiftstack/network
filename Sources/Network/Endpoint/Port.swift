@@ -1,4 +1,4 @@
-public struct Port: RawRepresentable {
+public struct Port: RawRepresentable, Sendable {
     let value: UInt16
 
     enum Error: String, Swift.Error {

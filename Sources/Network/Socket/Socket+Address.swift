@@ -43,6 +43,17 @@ extension Socket {
 }
 
 extension Socket.Address {
+    public init(_ address: IPAddress, port: Port) throws {
+        switch address {
+        case .v4(let address):
+            self = .ip4(try sockaddr_in(address.rawValue, port.rawValue))
+        case .v6(let address):
+            self = .ip6(try sockaddr_in6(address.rawValue, port.rawValue))
+        }
+    }
+}
+
+extension Socket.Address {
     public init(_ address: String, port: Port? = nil) throws {
         if let port = port {
             if let ip4 = try? Socket.Address(ip4: address, port: port) {

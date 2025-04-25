@@ -10,7 +10,7 @@ func networkStream() async throws {
     let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
 
     Task {
-        let listener = try TCP.Socket()
+        let listener = try await TCP.Socket()
             .bind(to: "127.0.0.1", port: 7000)
             .listen()
 
@@ -41,7 +41,7 @@ func networkStream() async throws {
 @Test("NetworkStreamError")
 func networkStreamError() async throws {
     Task {
-        let listener = try TCP.Socket()
+        let listener = try await TCP.Socket()
             .bind(to: "127.0.0.1", port: 7001)
             .listen()
 

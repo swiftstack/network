@@ -3,10 +3,11 @@ import Platform
 
 extension TCP {
     public actor Server {
-        public let socket: TCP.Socket
+        let endpoint: Endpoint
+        let socket: TCP.Socket
 
         public nonisolated var address: String {
-            return socket.selfAddress!.description
+            return endpoint.rawValue
         }
 
         public typealias OnClient = @Sendable (TCP.Socket) async -> Void
@@ -15,18 +16,19 @@ extension TCP {
         lazy var onClient: OnClient = handleClient
         lazy var onError: OnError = handleError
 
-        public init(host: String, port: Port) throws {
-            let socket = try TCP.Socket()
-            try socket.bind(to: host, port: port)
-            self.socket = socket
+        public init(_ endpoint: Endpoint) throws {
+            self.endpoint = endpoint
+            self.socket = try TCP.Socket()
         }
 
-        public init(host: String, reusePort port: Port) throws {
-            let socket = try TCP.Socket()
+        public init(host: Endpoint.Host, port: Port) throws {
+            try self.init(.host(host, port: port))
+        }
+
+        public init(host: Endpoint.Host, reusePort port: Port) throws {
+            try self.init(.host(host, port: port))
             // should be set before bind
-            socket.socket.reusePort = true
-            try socket.bind(to: host, port: port)
-            self.socket = socket
+            self.socket.socket.reusePort = true
         }
 
         deinit {
@@ -46,8 +48,16 @@ extension TCP {
         }
 
         public func start() async throws {
+            try await bind()
             try socket.listen()
             await startAsync()
+        }
+
+        // @testable
+        @discardableResult
+        func bind() async throws -> Self {
+            try await socket.bind(to: endpoint)
+            return self
         }
 
         func startAsync() async {

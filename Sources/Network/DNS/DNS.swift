@@ -5,7 +5,7 @@ struct DNS {
     @MainActor
     static var cache = [String: [IPAddress]]()
 
-    static let nameservers: [String] = ["1.1.1.1"]
+    static let nameservers: [String] = ["8.8.8.8"]
 
     static func makeRequest(
         query: Message,

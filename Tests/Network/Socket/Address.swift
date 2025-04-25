@@ -89,7 +89,7 @@ func socketAddressUnixDetect() async throws {
 @Test("Socket.Address detect localhost")
 func socketAddressLocal() async throws {
     Task {
-        let socket = try TCP.Socket()
+        let socket = try await TCP.Socket()
             .bind(to: "127.0.0.1", port: 4004)
             .listen()
 
@@ -121,7 +121,7 @@ func socketAddressLocal() async throws {
 @Test("Socket.Address detect remote")
 func socketAddressRemote() async throws {
     Task {
-        let socket = try TCP.Socket()
+        let socket = try await TCP.Socket()
             .bind(to: "127.0.0.1", port: 4006)
             .listen()
 
@@ -153,7 +153,7 @@ func socketAddressRemote() async throws {
 @Test("Socket.Address detect localhost v6")
 func socketAddressV6Local() async throws {
     Task {
-        let socket = try TCP.Socket(family: .inet6)
+        let socket = try await TCP.Socket(family: .inet6)
             .bind(to: "::1", port: 4008)
             .listen()
 
@@ -185,7 +185,7 @@ func socketAddressV6Local() async throws {
 @Test("Socket.Address detect remote v6")
 func socketAddressV6Remote() async throws {
     Task {
-        let socket = try TCP.Socket(family: .inet6)
+        let socket = try await TCP.Socket(family: .inet6)
             .bind(to: "::1", port: 4010)
             .listen()
 

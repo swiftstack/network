@@ -10,7 +10,7 @@ func tcpClient() async throws {
     let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
 
     Task {
-        let socket = try TCP.Socket()
+        let socket = try await TCP.Socket()
             .bind(to: "127.0.0.1", port: 6000)
             .listen()
 
@@ -20,8 +20,8 @@ func tcpClient() async throws {
     }
 
     Task {
-        let client = TCP.Client(host: "127.0.0.1", port: 6000)
-        let stream = try await client.connect()
+        let stream = try await TCP.Client(host: "127.0.0.1", port: 6000)
+            .connect()
         #expect(try await stream.write(from: fiveBytes) == 5)
 
         var buffer = [UInt8](repeating: 0, count: 5)

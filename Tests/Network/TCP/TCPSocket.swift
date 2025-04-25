@@ -11,7 +11,7 @@ func socketDefault() async throws {
     let message = [UInt8]("ping".utf8)
 
     Task {
-        let socket = try TCP.Socket()
+        let socket = try await TCP.Socket()
             .bind(to: "127.0.0.1", port: 3000)
             .listen()
 
@@ -42,7 +42,7 @@ func socketIPv4() async throws {
     let message = [UInt8]("ping".utf8)
 
     Task {
-        let socket = try TCP.Socket(family: .inet)
+        let socket = try await TCP.Socket(family: .inet)
             .bind(to: "127.0.0.1", port: 3001)
             .listen()
 
@@ -73,7 +73,7 @@ func socketIPv6() async throws {
     let message = [UInt8]("ping".utf8)
 
     Task {
-        let socket = try TCP.Socket(family: .inet6)
+        let socket = try await TCP.Socket(family: .inet6)
             .bind(to: "::1", port: 3003)
             .listen()
 
@@ -114,8 +114,8 @@ func socketUnix() async throws {
     let ready = Condition()
 
     Task {
-        let socket = try TCP.Socket(family: .local)
-            .bind(to: address)
+        let socket = try await TCP.Socket(family: .local)
+            .bind(to: .unix(path: address))
             .listen()
 
         await ready.notify()
@@ -153,8 +153,8 @@ func socketUnixSequenced() async throws {
     let ready = Condition()
 
     Task {
-        let socket = try TCP.Socket(.init(family: .local, type: .sequenced))
-            .bind(to: "/tmp/testsequenced.sock")
+        let socket = try await TCP.Socket(.init(family: .local, type: .sequenced))
+            .bind(to: .unix(path: "/tmp/testsequenced.sock"))
             .listen()
 
         await ready.notify()

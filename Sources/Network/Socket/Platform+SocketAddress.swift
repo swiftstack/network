@@ -15,25 +15,21 @@ func rebounded<T>(
 }
 
 extension in_addr {
-    init?(_ address: String) throws {
+    init?(_ address: String) {
         var addr = in_addr()
         switch inet_pton(AF_INET, address, &addr) {
         case 1: self = addr
-        case 0: return nil
-        case -1: throw Network.Socket.Error() // TODO: define possible errors
-        default: preconditionFailure("inet_pton: unexpected return code")
+        default: return nil
         }
     }
 }
 
 extension in6_addr {
-    init?(_ address: String) throws {
+    init?(_ address: String) {
         var addr6 = in6_addr()
         switch inet_pton(AF_INET6, address, &addr6) {
         case 1: self = addr6
-        case 0: return nil
-        case -1: throw Network.Socket.Error() // TODO: define possible errors
-        default: preconditionFailure("inet_pton: unexpected return code")
+        default: return nil
         }
     }
 }
@@ -106,7 +102,7 @@ extension sockaddr_in {
     }
 
     public init(_ address: String, _ port: Port) throws {
-        guard let address = try in_addr(address) else {
+        guard let address = in_addr(address) else {
             throw Socket.Error.invalidArgument
         }
         try self.init(address, port.rawValue)
@@ -144,7 +140,7 @@ extension sockaddr_in6 {
     }
 
     public init(_ address: String, _ port: Port) throws {
-        guard let address = try in6_addr(address) else {
+        guard let address = in6_addr(address) else {
             throw Socket.Error.invalidArgument
         }
         try self.init(address, port.rawValue)

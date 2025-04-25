@@ -52,10 +52,10 @@ func tcpServer() async throws {
 
 @Test("TCP.Server chained api calls")
 func tcpServerChainedAPICalls() async throws {
-    let address = try await TCP.Server(host: "127.0.0.1", port: 5001)
+    let server = try await TCP.Server(host: "127.0.0.1", port: 5001)
         .onClient { _ in }
         .onError { _ in }
-        .address
+        .bind()
 
-    #expect(address == "127.0.0.1:5001")
+    #expect(server.address == "127.0.0.1:5001")
 }
