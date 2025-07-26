@@ -3,10 +3,11 @@ import Platform
 
 extension UDP {
     public actor Server {
-        public let socket: UDP.Socket
+        let endpoint: Endpoint
+        let socket: UDP.Socket
 
         public nonisolated var address: String {
-            return socket.selfAddress!.description
+            return endpoint.rawValue
         }
 
         public typealias Address = Network.Socket.Address
@@ -16,14 +17,13 @@ extension UDP {
         lazy var onData: OnData = handleData
         lazy var onError: OnError = handleError
 
-        public init(host: String, port: Port) throws {
+        public init(_ endpoint: Endpoint) throws {
+            self.endpoint = endpoint
             self.socket = try UDP.Socket()
-            try self.socket.bind(to: host, port: port)
         }
 
-        public init(host: String, reusePort: Port) throws {
-            try self.init(host: host, port: reusePort)
-            socket.socket.reusePort = true
+        public init(host: Endpoint.Host, port: Port) throws {
+            try self.init(.host(host, port: port))
         }
 
         deinit {
@@ -32,13 +32,25 @@ extension UDP {
 
         @discardableResult
         public func onData(_ handler: @escaping OnData) async -> Self {
-            self.onData = handler
+            onData = handler
             return self
         }
 
         @discardableResult
         public func onError(_ handler: @escaping OnError) async -> Self {
-            self.onError = handler
+            onError = handler
+            return self
+        }
+
+        @discardableResult
+        public func reusePort() async throws -> Self {
+            socket.reusePort()
+            return self
+        }
+
+        @discardableResult
+        public func bind() async throws -> Self {
+            try await socket.bind(to: endpoint)
             return self
         }
 

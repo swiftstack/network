@@ -25,32 +25,26 @@ extension TCP {
             try self.init(.host(host, port: port))
         }
 
-        public init(host: Endpoint.Host, reusePort port: Port) throws {
-            try self.init(.host(host, port: port))
-            // should be set before bind
-            self.socket.socket.reusePort = true
-        }
-
         deinit {
             try? socket.close()
         }
 
         @discardableResult
         public func onClient(_ handler: @escaping OnClient) async -> Self {
-            self.onClient = handler
+            onClient = handler
             return self
         }
 
         @discardableResult
         public func onError(_ handler: @escaping OnError) async -> Self {
-            self.onError = handler
+            onError = handler
             return self
         }
 
-        public func start() async throws {
-            try await bind()
-            try socket.listen()
-            await startAsync()
+        @discardableResult
+        public func reusePort() -> Self {
+            socket.reusePort()
+            return self
         }
 
         // @testable
@@ -58,6 +52,12 @@ extension TCP {
         func bind() async throws -> Self {
             try await socket.bind(to: endpoint)
             return self
+        }
+
+        public func start() async throws {
+            try await bind()
+            try socket.listen()
+            await startAsync()
         }
 
         func startAsync() async {

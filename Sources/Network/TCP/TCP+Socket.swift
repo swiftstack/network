@@ -3,7 +3,7 @@ import Platform
 
 public enum TCP {
     public final class Socket: Sendable {
-        public let socket: Network.Socket
+        let socket: Network.Socket
 
         public var selfAddress: Network.Socket.Address? { socket.selfAddress }
         public var peerAddress: Network.Socket.Address? { socket.peerAddress }
@@ -14,6 +14,12 @@ public enum TCP {
 
         public init(_ socket: Network.Socket) throws {
             self.socket = socket
+        }
+
+        @discardableResult
+        public func reusePort() -> Self {
+            self.socket.reusePort = true
+            return self
         }
 
         @discardableResult
