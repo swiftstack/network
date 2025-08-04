@@ -18,19 +18,19 @@ func networkStream() async throws {
         let stream = TCP.Stream(socket: server)
 
         var buffer = [UInt8](repeating: 0, count: 5)
-        #expect(try await stream.read(to: &buffer) == 5)
+        #expect(try await stream.read(to: &buffer, byteCount: 5) == 5)
         #expect(buffer == fiveBytes)
 
-        #expect(try await stream.write(from: fiveBytes) == 5)
+        #expect(try await stream.write(from: fiveBytes, byteCount: 5) == 5)
     }
 
     Task {
         let client = try await TCP.Socket().connect(to: "127.0.0.1", port: 7000)
         let stream = TCP.Stream(socket: client)
-        #expect(try await stream.write(from: fiveBytes) == 5)
+        #expect(try await stream.write(from: fiveBytes, byteCount: 5) == 5)
 
         var buffer = [UInt8](repeating: 0, count: 5)
-        #expect(try await stream.read(to: &buffer) == 5)
+        #expect(try await stream.read(to: &buffer, byteCount: 5) == 5)
 
         await loop.terminate()
     }
@@ -55,10 +55,10 @@ func networkStreamError() async throws {
 
         var buffer = [UInt8](repeating: 0, count: 100)
         await #expect(throws: Socket.Error.badDescriptor) {
-            _ = try await stream.read(to: &buffer)
+            _ = try await stream.read(to: &buffer, byteCount: 5)
         }
         await #expect(throws: Socket.Error.badDescriptor) {
-            _ = try await stream.write(from: buffer)
+            _ = try await stream.write(from: buffer, byteCount: buffer.count)
         }
 
         await loop.terminate()

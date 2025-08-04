@@ -22,10 +22,10 @@ func tcpClient() async throws {
     Task {
         let stream = try await TCP.Client(host: "127.0.0.1", port: 6000)
             .connect()
-        #expect(try await stream.write(from: fiveBytes) == 5)
+        #expect(try await stream.write(from: fiveBytes, byteCount: 5) == 5)
 
         var buffer = [UInt8](repeating: 0, count: 5)
-        #expect(try await stream.read(to: &buffer) == 5)
+        #expect(try await stream.read(to: &buffer, byteCount: 5) == 5)
         #expect(buffer == fiveBytes)
 
         await loop.terminate()
