@@ -43,6 +43,11 @@ let package = Package(
                 .target(name: "Network"),
                 .product(name: "IPC", package: "ipc"),
             ]),
+        .executableTarget(
+            name: "Benchmarks",
+            dependencies: ["Network"],
+            path: "./Benchmarks",
+        ),
     ]
 )
 
