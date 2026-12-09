@@ -4,11 +4,11 @@ import PackageDescription
 let package = Package(
     name: "Network",
     platforms: [
-        .iOS(.v26),
-        .tvOS(.v26),
-        .macOS(.v26),
-        .watchOS(.v26),
-        .visionOS(.v26),
+        .iOS(.v27),
+        .tvOS(.v27),
+        .macOS(.v27),
+        .watchOS(.v27),
+        .visionOS(.v27),
     ],
     products: [
         .library(
