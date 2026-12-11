@@ -22,17 +22,20 @@ func benchmarkTCPStream(
                 capacity: size
             )
 
-            var buffer = [UInt8](repeating: 0, count: size)
+            let storage = UnsafeMutableBufferPointer<UInt8>.allocate(
+                capacity: size)
+            defer { storage.deallocate() }
+            var span = MutableSpan(_unsafeElements: storage)
 
             while await loop.state == .running {
                 var r = 0
                 var w = 0
 
                 while r != size {
-                    r += try await stream.read(to: &buffer, byteCount: size)
+                    r += try await stream.read(to: &span)
                 }
                 while w != size {
-                    w += try await stream.write(from: data, byteCount: size)
+                    w += try await stream.write(from: data.span)
                 }
 
                 guard r == w && w == size else {
@@ -55,17 +58,20 @@ func benchmarkTCPStream(
                 capacity: size
             )
 
-            var buffer = [UInt8](repeating: 0, count: size)
+            let storage = UnsafeMutableBufferPointer<UInt8>.allocate(
+                capacity: size)
+            defer { storage.deallocate() }
+            var span = MutableSpan(_unsafeElements: storage)
 
             while await loop.state == .running {
                 var r = 0
                 var w = 0
 
                 while w != size {
-                    w += try await stream.write(from: data, byteCount: size)
+                    w += try await stream.write(from: data.span)
                 }
                 while r != size {
-                    r += try await stream.read(to: &buffer, byteCount: size)
+                    r += try await stream.read(to: &span)
                 }
 
                 guard r == w && w == size else {

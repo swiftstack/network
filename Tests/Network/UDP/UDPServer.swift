@@ -22,6 +22,7 @@ func udpServer() async throws {
                     #expect(sent == 5)
                 }
             }
+            try await server.bind()
             await ready.notify()
             try await server.start()
         } catch {

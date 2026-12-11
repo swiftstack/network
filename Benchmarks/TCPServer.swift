@@ -50,7 +50,10 @@ func benchmarkTCPServer(
         for i in 0..<clients {
             group.addTask {
                 let message = [UInt8]("client \(i) says hello".utf8)
-                var buffer = [UInt8](repeating: 0, count: message.count)
+                let storage = UnsafeMutableBufferPointer<UInt8>.allocate(
+                    capacity: message.count)
+                defer { storage.deallocate() }
+                var span = MutableSpan(_unsafeElements: storage)
                 let client = try await TCP.Client(
                     host: "127.0.0.1",
                     port: 4444
@@ -60,16 +63,10 @@ func benchmarkTCPServer(
                 var iterations = 0
 
                 while !Task.isCancelled {
-                    let sent = try await client.write(
-                        from: message,
-                        byteCount: message.count
-                    )
+                    let sent = try await client.write(from: message.span)
                     precondition(sent == message.count)
 
-                    let read = try await client.read(
-                        to: &buffer,
-                        byteCount: buffer.count
-                    )
+                    let read = try await client.read(to: &span)
                     precondition(read == sent)
 
                     iterations += 1

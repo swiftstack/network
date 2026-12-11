@@ -1,3 +1,4 @@
+import Event
 import Logging
 import Platform
 
@@ -5,6 +6,7 @@ extension UDP {
     public actor Server {
         let endpoint: Endpoint
         let socket: UDP.Socket
+        var isBound = false
 
         public nonisolated var address: String {
             return endpoint.rawValue
@@ -51,10 +53,14 @@ extension UDP {
         @discardableResult
         public func bind() async throws -> Self {
             try await socket.bind(to: endpoint)
+            isBound = true
             return self
         }
 
         public func start() async throws {
+            if !isBound {
+                try await bind()
+            }
             await startAsync()
         }
 
@@ -64,6 +70,8 @@ extension UDP {
                     let (bytes, from) = try await socket
                         .receive(maxLength: 16348)
                     Task { await onData(bytes, from) }
+                } catch Loop.Error.terminated {
+                    return
                 } catch {
                     await onError(error)
                 }

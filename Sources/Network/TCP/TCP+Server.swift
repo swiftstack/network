@@ -1,3 +1,4 @@
+import Event
 import Logging
 import Platform
 
@@ -65,6 +66,8 @@ extension TCP {
                 do {
                     let client = try await socket.accept()
                     Task { await onClient(client) }
+                } catch Loop.Error.terminated {
+                    return
                 } catch {
                     await onError(error)
                 }

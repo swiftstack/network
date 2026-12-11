@@ -1,3 +1,4 @@
+import IPC
 import Testing
 import Event
 import Platform
@@ -88,30 +89,41 @@ func socketAddressUnixDetect() async throws {
 
 @Test("Socket.Address detect localhost")
 func socketAddressLocal() async throws {
+    let ready = Condition()
+    let serverPort = Port(rawValue: .random(in: 20000...60000))
+    let clientPort = Port(rawValue: .random(in: 20000...60000))
+
     Task {
         let socket = try await TCP.Socket()
-            .bind(to: "127.0.0.1", port: 4004)
+            .reusePort()
+            .bind(to: "127.0.0.1", port: serverPort)
             .listen()
+        await ready.notify()
 
         _ = try await socket.accept()
     }
 
     Task {
-        let socket = try TCP.Socket()
-        _ = try await socket
-            .bind(to: "127.0.0.1", port: 4005)
-            .connect(to: "127.0.0.1", port: 4004)
+        await ready.wait()
+        do {
+            let socket = try TCP.Socket()
+            _ = try await socket
+                .reusePort()
+                .bind(to: "127.0.0.1", port: clientPort)
+                .connect(to: "127.0.0.1", port: serverPort)
 
-        var sockaddr = sockaddr_in()
-        inet_pton(AF_INET, "127.0.0.1", &sockaddr.sin_addr)
-        sockaddr.sin_port = UInt16(4005).byteSwapped
-        sockaddr.sin_family = sa_family_t(AF_INET)
-        #if os(macOS)
-        sockaddr.sin_len = 16
-        #endif
+            var sockaddr = sockaddr_in()
+            inet_pton(AF_INET, "127.0.0.1", &sockaddr.sin_addr)
+            sockaddr.sin_port = clientPort.rawValue.byteSwapped
+            sockaddr.sin_family = sa_family_t(AF_INET)
+            #if os(macOS)
+            sockaddr.sin_len = 16
+            #endif
 
-        #expect(socket.selfAddress == Socket.Address.ip4(sockaddr))
-
+            #expect(socket.selfAddress == Socket.Address.ip4(sockaddr))
+        } catch {
+            Issue.record("\(error)")
+        }
         await loop.terminate()
     }
 
@@ -120,30 +132,41 @@ func socketAddressLocal() async throws {
 
 @Test("Socket.Address detect remote")
 func socketAddressRemote() async throws {
+    let ready = Condition()
+    let serverPort = Port(rawValue: .random(in: 20000...60000))
+    let clientPort = Port(rawValue: .random(in: 20000...60000))
+
     Task {
         let socket = try await TCP.Socket()
-            .bind(to: "127.0.0.1", port: 4006)
+            .reusePort()
+            .bind(to: "127.0.0.1", port: serverPort)
             .listen()
+        await ready.notify()
 
         _ = try await socket.accept()
     }
 
     Task {
-        let socket = try TCP.Socket()
-        _ = try await socket
-            .bind(to: "127.0.0.1", port: 4007)
-            .connect(to: "127.0.0.1", port: 4006)
+        await ready.wait()
+        do {
+            let socket = try TCP.Socket()
+            _ = try await socket
+                .reusePort()
+                .bind(to: "127.0.0.1", port: clientPort)
+                .connect(to: "127.0.0.1", port: serverPort)
 
-        var sockaddr = sockaddr_in()
-        inet_pton(AF_INET, "127.0.0.1", &sockaddr.sin_addr)
-        sockaddr.sin_port = UInt16(4006).byteSwapped
-        sockaddr.sin_family = sa_family_t(AF_INET)
-        #if os(macOS)
-        sockaddr.sin_len = 16
-        #endif
+            var sockaddr = sockaddr_in()
+            inet_pton(AF_INET, "127.0.0.1", &sockaddr.sin_addr)
+            sockaddr.sin_port = serverPort.rawValue.byteSwapped
+            sockaddr.sin_family = sa_family_t(AF_INET)
+            #if os(macOS)
+            sockaddr.sin_len = 16
+            #endif
 
-        #expect(socket.peerAddress == Socket.Address.ip4(sockaddr))
-
+            #expect(socket.peerAddress == Socket.Address.ip4(sockaddr))
+        } catch {
+            Issue.record("\(error)")
+        }
         await loop.terminate()
     }
 
@@ -152,30 +175,41 @@ func socketAddressRemote() async throws {
 
 @Test("Socket.Address detect localhost v6")
 func socketAddressV6Local() async throws {
+    let ready = Condition()
+    let serverPort = Port(rawValue: .random(in: 20000...60000))
+    let clientPort = Port(rawValue: .random(in: 20000...60000))
+
     Task {
         let socket = try await TCP.Socket(family: .inet6)
-            .bind(to: "::1", port: 4008)
+            .reusePort()
+            .bind(to: "::1", port: serverPort)
             .listen()
+        await ready.notify()
 
         _ = try await socket.accept()
     }
 
     Task {
-        let socket = try TCP.Socket(family: .inet6)
-        _ = try await socket
-            .bind(to: "::1", port: 4009)
-            .connect(to: "::1", port: 4008)
+        await ready.wait()
+        do {
+            let socket = try TCP.Socket(family: .inet6)
+            _ = try await socket
+                .reusePort()
+                .bind(to: "::1", port: clientPort)
+                .connect(to: "::1", port: serverPort)
 
-        var sockaddr = sockaddr_in6()
-        inet_pton(AF_INET6, "::1", &sockaddr.sin6_addr)
-        sockaddr.sin6_port = UInt16(4009).byteSwapped
-        sockaddr.sin6_family = sa_family_t(AF_INET6)
-        #if os(macOS)
-        sockaddr.sin6_len = 28
-        #endif
+            var sockaddr = sockaddr_in6()
+            inet_pton(AF_INET6, "::1", &sockaddr.sin6_addr)
+            sockaddr.sin6_port = clientPort.rawValue.byteSwapped
+            sockaddr.sin6_family = sa_family_t(AF_INET6)
+            #if os(macOS)
+            sockaddr.sin6_len = 28
+            #endif
 
-        #expect(socket.selfAddress == Socket.Address.ip6(sockaddr))
-
+            #expect(socket.selfAddress == Socket.Address.ip6(sockaddr))
+        } catch {
+            Issue.record("\(error)")
+        }
         await loop.terminate()
     }
 
@@ -184,30 +218,41 @@ func socketAddressV6Local() async throws {
 
 @Test("Socket.Address detect remote v6")
 func socketAddressV6Remote() async throws {
+    let ready = Condition()
+    let serverPort = Port(rawValue: .random(in: 20000...60000))
+    let clientPort = Port(rawValue: .random(in: 20000...60000))
+
     Task {
         let socket = try await TCP.Socket(family: .inet6)
-            .bind(to: "::1", port: 4010)
+            .reusePort()
+            .bind(to: "::1", port: serverPort)
             .listen()
+        await ready.notify()
 
         _ = try await socket.accept()
     }
 
     Task {
-        let socket = try TCP.Socket(family: .inet6)
-        _ = try await socket
-            .bind(to: "::1", port: 4011)
-            .connect(to: "::1", port: 4010)
+        await ready.wait()
+        do {
+            let socket = try TCP.Socket(family: .inet6)
+            _ = try await socket
+                .reusePort()
+                .bind(to: "::1", port: clientPort)
+                .connect(to: "::1", port: serverPort)
 
-        var sockaddr = sockaddr_in6()
-        inet_pton(AF_INET6, "::1", &sockaddr.sin6_addr)
-        sockaddr.sin6_port = UInt16(4010).byteSwapped
-        sockaddr.sin6_family = sa_family_t(AF_INET6)
-        #if os(macOS)
-        sockaddr.sin6_len = 28
-        #endif
+            var sockaddr = sockaddr_in6()
+            inet_pton(AF_INET6, "::1", &sockaddr.sin6_addr)
+            sockaddr.sin6_port = serverPort.rawValue.byteSwapped
+            sockaddr.sin6_family = sa_family_t(AF_INET6)
+            #if os(macOS)
+            sockaddr.sin6_len = 28
+            #endif
 
-        #expect(socket.peerAddress == Socket.Address.ip6(sockaddr))
-
+            #expect(socket.peerAddress == Socket.Address.ip6(sockaddr))
+        } catch {
+            Issue.record("\(error)")
+        }
         await loop.terminate()
     }
 
