@@ -1,86 +1,151 @@
 import Event
 import Network
 
+/// Raw TCP connections exchanging `UniqueArray` buffers.
+///
+/// Every client opens a connection and sends the same message back and forth
+/// with the echo server for the requested number of round trips. All clients
+/// run concurrently, so the benchmark measures `connections` simultaneous
+/// connections rather than a chain of one-shot requests.
 func benchmarkTCPServer(
-    clients: Int = 10,
-    duration: Duration = .seconds(1)
+    connections: Int = 64,
+    messages: Int = 1024,
+    byteCount: Int = 1024,
+    port: Port = 4444
 ) async throws {
-    let server = try TCP.Server(host: "0.0.0.0", port: 4444)
-
-    await server.onError { error in
-        print("error: \(error)")
+    let outcome = try await runOnLoop {
+        try await runRawTCP(
+            connections: connections,
+            messages: messages,
+            byteCount: byteCount,
+            port: port)
     }
+    report("raw", connections: connections, byteCount: byteCount, outcome: outcome)
+}
 
-    await server.onClient { client in
-        Task {
-            do {
-                var buffer = [UInt8](repeating: 0, count: 4096)
-                while true {
-                    let received = try await client.receive(
-                        to: &buffer,
-                        count: buffer.count
-                    )
-                    let sent = try await client.send(
-                        bytes: [UInt8](buffer[..<received])
-                    )
-                    guard received == sent else {
-                        print("error: failed to send all data")
-                        break
-                    }
-                }
-            } catch {
-                print("server.onClient error: \(error)")
-            }
+private func runRawTCP(
+    connections: Int,
+    messages: Int,
+    byteCount: Int,
+    port: Port
+) async throws -> BenchmarkOutcome {
+    let listener = try await TCP.Socket()
+        .bind(to: "127.0.0.1", port: port)
+        .listen()
+    defer { try? listener.close() }
+
+    let server = Task {
+        await acceptConnections(listener, connections: connections) { socket in
+            defer { try? socket.close() }
+            await rawEcho(socket, byteCount: byteCount, messages: messages)
         }
     }
 
-    Task {
-        do {
-            try await server.start()
-        } catch {
-            print("server error: \(error)")
-        }
-    }
-
-    Task {
-        await loop.run()
-    }
-
-    let iterations = try await withThrowingTaskGroup(of: Int.self) { group in
-        for i in 0..<clients {
+    let start = ContinuousClock.now
+    let roundTrips = try await withThrowingTaskGroup(of: Int.self) { group in
+        for _ in 0..<connections {
             group.addTask {
-                let message = [UInt8]("client \(i) says hello".utf8)
-                let storage = UnsafeMutableBufferPointer<UInt8>.allocate(
-                    capacity: message.count)
-                defer { storage.deallocate() }
-                var span = MutableSpan(_unsafeElements: storage)
-                let client = try await TCP.Client(
-                    host: "127.0.0.1",
-                    port: 4444
-                )
-                .connect()
-
-                var iterations = 0
-
-                while !Task.isCancelled {
-                    let sent = try await client.write(from: message.span)
-                    precondition(sent == message.count)
-
-                    let read = try await client.read(to: &span)
-                    precondition(read == sent)
-
-                    iterations += 1
-                }
-
-                return iterations
+                try await rawClient(
+                    port: port,
+                    byteCount: byteCount,
+                    messages: messages)
             }
         }
 
-        try await Task.sleep(for: duration)
-        group.cancelAll()
-
-        return try await group.reduce(0, +)
+        var total = 0
+        for try await count in group {
+            total += count
+        }
+        return total
     }
+    let elapsed = ContinuousClock.now - start
+    await server.value
 
-    print("server: ", Double(iterations) / Double(duration.components.seconds))
+    return BenchmarkOutcome(roundTrips: roundTrips, duration: elapsed)
+}
+
+private func rawClient(
+    port: Port,
+    byteCount: Int,
+    messages: Int
+) async throws -> Int {
+    let socket = try await TCP.Socket().connect(to: "127.0.0.1", port: port)
+    defer { try? socket.close() }
+
+    let payload = makePayload(byteCount)
+    var received = UniqueArray<UInt8>(repeating: 0, count: byteCount)
+
+    for _ in 0..<messages {
+        try await rawWrite(socket, payload.span)
+        try await rawRead(socket, into: &received)
+        guard received == payload else {
+            throw BenchmarkError.invalidData
+        }
+    }
+    return messages
+}
+
+private func rawEcho(
+    _ socket: TCP.Socket,
+    byteCount: Int,
+    messages: Int
+) async {
+    var buffer = UniqueArray<UInt8>(repeating: 0, count: byteCount)
+    do {
+        for _ in 0..<messages {
+            try await rawRead(socket, into: &buffer)
+            try await rawWrite(socket, buffer.span)
+        }
+    } catch {
+        // The peer closed or the loop stopped; the client reports the failure.
+    }
+}
+
+private func rawRead(
+    _ socket: TCP.Socket,
+    into buffer: inout UniqueArray<UInt8>
+) async throws {
+    var total = 0
+    while total < buffer.count {
+        var span = buffer.mutableSpan
+        var tail = span._mutatingExtracting(droppingFirst: total)
+        let (pointer, count) = tail.withUnsafeMutableBufferPointer { buffer in
+            (
+                buffer.baseAddress.map { UnsafeMutableRawPointer($0) },
+                buffer.count
+            )
+        }
+        guard let pointer, count > 0 else {
+            throw BenchmarkError.unexpectedEOF
+        }
+        let received = try await socket.receive(to: pointer, count: count)
+        guard received > 0 else {
+            throw BenchmarkError.unexpectedEOF
+        }
+        total += received
+    }
+}
+
+private func rawWrite(
+    _ socket: TCP.Socket,
+    _ bytes: Span<UInt8>
+) async throws {
+    var total = 0
+    while total < bytes.count {
+        let part = bytes.extracting(droppingFirst: total)
+        let (pointer, count) = part.withUnsafeBufferPointer { buffer in
+            (
+                buffer.baseAddress.map { UnsafeRawPointer($0) },
+                buffer.count
+            )
+        }
+        guard let pointer, count > 0 else {
+            throw BenchmarkError.unexpectedEOF
+        }
+        let sent = try await socket.send(bytes: pointer, count: count)
+        guard sent > 0 else {
+            throw BenchmarkError.unexpectedEOF
+        }
+        total += sent
+    }
 }

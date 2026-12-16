@@ -41,7 +41,11 @@ let package = Package(
             ]),
         .executableTarget(
             name: "Benchmarks",
-            dependencies: ["Network"],
+            dependencies: [
+                .target(name: "Network"),
+                .product(name: "Event", package: "event"),
+                .product(name: "Stream", package: "stream"),
+            ],
             path: "./Benchmarks",
         ),
     ]
