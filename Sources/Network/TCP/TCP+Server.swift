@@ -1,5 +1,4 @@
 import Event
-import Logging
 import Platform
 
 extension TCP {
@@ -76,18 +75,8 @@ extension TCP {
 
         func handleClient (_ socket: Socket) async {
             try? socket.close()
-            logger.warning("unhandled client")
         }
 
-        func handleError (_ error: Swift.Error) async {
-            switch error {
-            /* connection reset by peer */
-            /* do nothing, it's fine. */
-            case let error as Network.Socket.Error
-            where error == .connectionReset: break
-            /* log other errors */
-            default: logger.error("\(String(describing: error))")
-            }
-        }
+        func handleError (_ error: Swift.Error) async {}
     }
 }

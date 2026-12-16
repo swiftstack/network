@@ -24,9 +24,6 @@ let package = Package(
             name: "Stream"),
         .package(
             name: "IPC"),
-        .package(
-            url: "https://github.com/apple/swift-log.git",
-            from: "1.0.0"),
     ],
     targets: [
         .target(
@@ -35,7 +32,6 @@ let package = Package(
                 .product(name: "Platform", package: "platform"),
                 .product(name: "Event", package: "event"),
                 .product(name: "Stream", package: "stream"),
-                .product(name: "Logging", package: "swift-log"),
             ]),
         .testTarget(
             name: "Tests",
