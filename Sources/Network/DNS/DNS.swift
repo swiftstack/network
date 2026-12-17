@@ -5,17 +5,25 @@ struct DNS {
     @MainActor
     static var cache = [String: [IPAddress]]()
 
-    static let nameservers: [String] = ["8.8.8.8"]
+    static let nameservers: [IPAddress] = [.v4(IPv4(8, 8, 8, 8))]
 
     static func makeRequest(
         query: Message,
         deadline: Instant? = nil
     ) async throws -> Message {
-        let server = try! Socket.Address(nameservers.first!, port: .dns)
+        guard let nameserver = nameservers.first else {
+            throw DNS.Error.invalidResourceRecord
+        }
+        let server = try Socket.Address(nameserver, port: .dns)
         let socket = try UDP.Socket()
 
-        _ = try await socket.send(bytes: query.bytes, to: server)
-        let result = try await socket.receive(maxLength: 1024)
+        _ = try await socket.send(
+            bytes: query.bytes,
+            to: server,
+            deadline: deadline)
+        let result = try await socket.receive(
+            maxLength: 1024,
+            deadline: deadline)
 
         return try Message(from: result.bytes)
     }

@@ -19,7 +19,9 @@ extension Message {
         let isRecursionAvailable = (mask & 0b0000_0000_1000_0000) >> 7
         let rawResponseCode = (mask & 0b0000_0000_0000_1111)
 
-        let type = MessageType(rawValue: rawType)!
+        guard let type = MessageType(rawValue: rawType) else {
+            throw DNS.Error.invalidMessage
+        }
 
         guard let kind = MessageKind(rawValue: rawKind) else {
             throw DNS.Error.invalidKind
@@ -54,13 +56,20 @@ extension Message {
                 }
 
                 if count & 0b1100_0000 != 0 {
-                    var nameOffset = (count ^ 0b1100_0000) << 8
+                    guard offset < bytes.count else {
+                        throw DNS.Error.invalidName
+                    }
+                    let pointerStart = offset &- 1
+                    let compressedOffset = (count ^ 0b1100_0000) << 8
                         | Int(bytes[offset])
                     offset += 1
-                    guard nameOffset < offset else {
+                    guard compressedOffset < pointerStart else {
                         throw DNS.Error.invalidOffset
                     }
-                    let name = try decodeName(from: bytes, offset: &nameOffset)
+                    var nameOffset = compressedOffset
+                    let name = try decodeName(
+                        from: bytes,
+                        offset: &nameOffset)
                     nameParts.append(name)
                     return nameParts.joined(separator: ".")
                 }
@@ -79,6 +88,9 @@ extension Message {
             from bytes: [UInt8],
             offset: inout Int
         ) throws -> ResourceType {
+            guard offset + 2 <= bytes.count else {
+                throw DNS.Error.invalidResourceType
+            }
             let rawType = UInt16(bytes[offset]) << 8 | UInt16(bytes[offset+1])
             guard let type = ResourceType(rawValue: rawType) else {
                 throw DNS.Error.invalidResourceType
@@ -91,6 +103,9 @@ extension Message {
             from bytes: [UInt8],
             offset: inout Int
         ) throws -> ResourceClass {
+            guard offset + 2 <= bytes.count else {
+                throw DNS.Error.invalidResourceClass
+            }
             let rawClass = UInt16(bytes[offset]) << 8 | UInt16(bytes[offset+1])
             guard let klass = ResourceClass(rawValue: rawClass) else {
                 throw DNS.Error.invalidResourceClass
@@ -110,6 +125,9 @@ extension Message {
         func decodeTTL(
             from bytes: [UInt8], offset: inout Int
         ) throws -> Int {
+            guard offset + 4 <= bytes.count else {
+                throw DNS.Error.invalidResourceRecord
+            }
             // FIXME: expression was to complex
             let byte1 = Int(bytes[offset]) << 24
             let byte2 = Int(bytes[offset+1]) << 16
@@ -127,10 +145,13 @@ extension Message {
             _ = try decodeClass(from: bytes, offset: &offset)
             let ttl = try decodeTTL(from: bytes, offset: &offset)
 
+            guard offset + 2 <= bytes.count else {
+                throw DNS.Error.invalidResourceRecord
+            }
             let length = Int(bytes[offset]) << 8 | Int(bytes[offset+1])
             offset += 2
 
-            guard bytes.count >= offset + length else {
+            guard length <= bytes.count - offset else {
                 throw DNS.Error.invalidResourceRecord
             }
 
