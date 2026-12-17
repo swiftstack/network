@@ -29,7 +29,7 @@ public enum UDP {
 
         @discardableResult
         public func listen(backlog: Int = 256) throws -> Self {
-            try socket.listen()
+            try socket.listen(backlog: backlog)
             return self
         }
 
@@ -56,6 +56,33 @@ public enum UDP {
             try await awaitIfNeeded(event: .read, deadline: deadline) {
                 try socket.receive(to: buffer, count: count)
             }
+        }
+
+        public func send(
+            bytes: Span<UInt8>,
+            to address: Network.Socket.Address,
+            deadline: Instant? = nil
+        ) async throws -> Int {
+            try await awaitIfNeeded(event: .write, deadline: deadline) {
+                try socket.send(bytes: bytes, to: address)
+            }
+        }
+
+        public func receive(
+            to buffer: inout MutableSpan<UInt8>,
+            deadline: Instant? = nil
+        ) async throws -> (count: Int, from: Network.Socket.Address) {
+            try await awaitIfNeeded(event: .read, deadline: deadline) {
+                try socket.receive(to: &buffer)
+            }
+        }
+
+        public func receive(
+            into buffer: inout UniqueArray<UInt8>,
+            deadline: Instant? = nil
+        ) async throws -> (count: Int, from: Network.Socket.Address) {
+            var span = buffer.mutableSpan
+            return try await receive(to: &span, deadline: deadline)
         }
 
         fileprivate func awaitIfNeeded<T>(

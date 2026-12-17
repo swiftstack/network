@@ -109,16 +109,7 @@ private func rawRead(
     while total < buffer.count {
         var span = buffer.mutableSpan
         var tail = span._mutatingExtracting(droppingFirst: total)
-        let (pointer, count) = tail.withUnsafeMutableBufferPointer { buffer in
-            (
-                buffer.baseAddress.map { UnsafeMutableRawPointer($0) },
-                buffer.count
-            )
-        }
-        guard let pointer, count > 0 else {
-            throw BenchmarkError.unexpectedEOF
-        }
-        let received = try await socket.receive(to: pointer, count: count)
+        let received = try await socket.receive(to: &tail)
         guard received > 0 else {
             throw BenchmarkError.unexpectedEOF
         }
@@ -133,16 +124,7 @@ private func rawWrite(
     var total = 0
     while total < bytes.count {
         let part = bytes.extracting(droppingFirst: total)
-        let (pointer, count) = part.withUnsafeBufferPointer { buffer in
-            (
-                buffer.baseAddress.map { UnsafeRawPointer($0) },
-                buffer.count
-            )
-        }
-        guard let pointer, count > 0 else {
-            throw BenchmarkError.unexpectedEOF
-        }
-        let sent = try await socket.send(bytes: pointer, count: count)
+        let sent = try await socket.send(bytes: part)
         guard sent > 0 else {
             throw BenchmarkError.unexpectedEOF
         }
