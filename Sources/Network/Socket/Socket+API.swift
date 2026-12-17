@@ -27,7 +27,7 @@ extension Socket {
 extension Socket {
     public func send(_ bytes: Span<UInt8>) throws -> Int {
         return try positiveResult {
-            try descriptor.send(bytes, flags: noSignal)
+            try Platform.send(descriptor, bytes, flags: noSignal)
         }
     }
 
@@ -35,21 +35,24 @@ extension Socket {
         switch address {
         case .ip4(let address):
             return try positiveResult {
-                try descriptor.send(
+                try Platform.send(
+                    descriptor,
                     bytes,
                     to: address,
                     flags: noSignal)
             }
         case .ip6(let address):
             return try positiveResult {
-                try descriptor.send(
+                try Platform.send(
+                    descriptor,
                     bytes,
                     to: address,
                     flags: noSignal)
             }
         case .unix(let address):
             return try positiveResult {
-                try descriptor.send(
+                try Platform.send(
+                    descriptor,
                     bytes,
                     to: address,
                     flags: noSignal)
@@ -61,7 +64,7 @@ extension Socket {
 extension Socket {
     public func receive(to buffer: inout MutableSpan<UInt8>) throws -> Int {
         return try positiveResult {
-            try descriptor.receive(to: &buffer)
+            try Platform.receive(descriptor, to: &buffer)
         }
     }
 
@@ -70,7 +73,8 @@ extension Socket {
     ) throws -> (count: Int, from: Address) {
         var storage = sockaddr_storage()
         let received = try positiveResult {
-            try descriptor.receive(
+            try Platform.receive(
+                descriptor,
                 to: &buffer,
                 from: &storage)
         }

@@ -28,16 +28,16 @@ extension Socket {
     }
 
     public var selfAddress: Address? {
-        var storage = sockaddr_storage()
-        var size = UInt32(sockaddr_storage.size)
-        getsockname(descriptor.rawValue, rebounded(&storage), &size)
+        guard let storage = try? Platform.localSocketAddress(descriptor) else {
+            return nil
+        }
         return Address(storage)
     }
 
     public var peerAddress: Address? {
-        var storage = sockaddr_storage()
-        var size = UInt32(sockaddr_storage.size)
-        getpeername(descriptor.rawValue, rebounded(&storage), &size)
+        guard let storage = try? Platform.peerSocketAddress(descriptor) else {
+            return nil
+        }
         return Address(storage)
     }
 }
