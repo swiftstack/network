@@ -2,7 +2,7 @@ public struct Port: RawRepresentable, Sendable {
     let value: UInt16
 
     enum Error: String, Swift.Error {
-        case invalidPort = "port should be less than UIn16.max"
+        case invalidPort = "port should be in 0...UInt16.max"
     }
 
     public init(rawValue: UInt16) {
@@ -14,15 +14,19 @@ public struct Port: RawRepresentable, Sendable {
     }
 
     public init(_ value: Int) throws {
-        guard value <= UInt16.max else {
+        guard let value = UInt16(exactly: value) else {
             throw Error.invalidPort
         }
-        self.init(rawValue: .init(value))
+        self.init(rawValue: value)
     }
 }
 
 extension Port: ExpressibleByIntegerLiteral {
-    public init(integerLiteral value: Int) {
-        self.value = .init(value)
+    // UInt16 as the literal type makes an out-of-range literal a compile
+    // error instead of a runtime trap.
+    public typealias IntegerLiteralType = UInt16
+
+    public init(integerLiteral value: UInt16) {
+        self.value = value
     }
 }
