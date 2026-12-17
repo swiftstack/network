@@ -11,8 +11,21 @@ extension UDP {
             return endpoint.rawValue
         }
 
+        public final class Datagram: Sendable {
+            public let bytes: UniqueArray<UInt8>
+            public let from: Network.Socket.Address
+
+            init(
+                bytes: consuming UniqueArray<UInt8>,
+                from: Network.Socket.Address
+            ) {
+                self.bytes = bytes
+                self.from = from
+            }
+        }
+
         public typealias Address = Network.Socket.Address
-        public typealias OnData = ([UInt8], Address) async -> Void
+        public typealias OnData = (Datagram) async -> Void
         public typealias OnError = (Swift.Error) async -> Void
 
         lazy var onData: OnData = handleData
@@ -66,9 +79,14 @@ extension UDP {
         func startAsync() async {
             while true {
                 do {
-                    let (bytes, from) = try await socket
-                        .receive(maxLength: 16348)
-                    Task { await onData(bytes, from) }
+                    var bytes = UniqueArray<UInt8>(
+                        repeating: 0,
+                        count: 16348)
+                    let (count, from) = try await socket
+                        .receive(into: &bytes)
+                    bytes.removeLast(bytes.count - count)
+                    let datagram = Datagram(bytes: consume bytes, from: from)
+                    Task { await onData(datagram) }
                 } catch Loop.Error.terminated {
                     return
                 } catch {
@@ -77,7 +95,7 @@ extension UDP {
             }
         }
 
-        func handleData (bytes: [UInt8], from: Network.Socket.Address) async {}
+        func handleData(_ datagram: Datagram) async {}
 
         func handleError (_ error: Swift.Error) async {}
     }

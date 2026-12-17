@@ -14,11 +14,14 @@ func udpServer() async throws {
     Task {
         do {
             let server = try UDP.Server(host: "127.0.0.1", port: 8000)
-            await server.onData { (bytes, from) in
+            await server.onData { datagram in
                 await #expect(throws: Never.self) {
-                    #expect(bytes == fiveBytes)
+                    let isExpected = matches(datagram.bytes, fiveBytes)
+                    #expect(isExpected)
                     let socket = try UDP.Socket()
-                    let sent = try await socket.send(bytes: bytes, to: from)
+                    let sent = try await socket.send(
+                        bytes: datagram.bytes.span,
+                        to: datagram.from)
                     #expect(sent == 5)
                 }
             }
@@ -40,11 +43,16 @@ func udpServer() async throws {
 
             await ready.wait()
 
-            let sent = try await socket.send(bytes: fiveBytes, to: server)
+            let sent = try await socket.send(
+                bytes: fiveBytes.span,
+                to: server)
             #expect(sent == 5)
 
-            let (data, _) = try await socket.receive(maxLength: 5)
-            #expect(data == fiveBytes)
+            var data = UniqueArray<UInt8>(repeating: 0, count: 5)
+            let (received, _) = try await socket.receive(into: &data)
+            #expect(received == 5)
+            let isExpected = matches(data, fiveBytes)
+            #expect(isExpected)
         }
         await loop.terminate()
     }
@@ -55,7 +63,7 @@ func udpServer() async throws {
 @Test("UDP.Server chained api calls")
 func udpServerChainedAPICalls() async throws {
     let address = try await UDP.Server(host: "127.0.0.1", port: 8001)
-        .onData { _, _ in }
+        .onData { _ in }
         .onError { _ in }
         .address
 
