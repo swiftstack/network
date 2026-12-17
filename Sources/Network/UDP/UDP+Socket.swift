@@ -38,33 +38,12 @@ public enum UDP {
         }
 
         public func send(
-            bytes: UnsafeRawPointer,
-            count: Int,
+            _ bytes: Span<UInt8>,
             to address: Network.Socket.Address,
             deadline: Instant? = nil
         ) async throws -> Int {
             try await awaitIfNeeded(event: .write, deadline: deadline) {
-                try socket.send(bytes: bytes, count: count, to: address)
-            }
-        }
-
-        public func receive(
-            to buffer: UnsafeMutableRawPointer,
-            count: Int,
-            deadline: Instant? = nil
-        ) async throws -> (count: Int, from: Network.Socket.Address) {
-            try await awaitIfNeeded(event: .read, deadline: deadline) {
-                try socket.receive(to: buffer, count: count)
-            }
-        }
-
-        public func send(
-            bytes: Span<UInt8>,
-            to address: Network.Socket.Address,
-            deadline: Instant? = nil
-        ) async throws -> Int {
-            try await awaitIfNeeded(event: .write, deadline: deadline) {
-                try socket.send(bytes: bytes, to: address)
+                try socket.send(bytes, to: address)
             }
         }
 

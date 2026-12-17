@@ -16,8 +16,14 @@ func tcpServer() async throws {
             let server = try TCP.Server(host: "127.0.0.1", port: 5000)
             await server.onClient { socket in
                 do {
-                    #expect(try await socket.receive(maxLength: 5) == fiveBytes)
-                    #expect(try await socket.send(bytes: fiveBytes) == 5)
+                    var buffer = UniqueArray<UInt8>(
+                        repeating: 0,
+                        count: fiveBytes.count)
+                    let received = try await socket.receive(into: &buffer)
+                    #expect(received == fiveBytes.count)
+                    let isExpected = matches(buffer, fiveBytes)
+                    #expect(isExpected)
+                    #expect(try await socket.send(buffer.span) == 5)
                 } catch {
                     // fixes build failure
                     #expect(throws: Never.self) {
@@ -40,8 +46,14 @@ func tcpServer() async throws {
             await ready.wait()
             let client = try await TCP.Socket()
                 .connect(to: "127.0.0.1", port: 5000)
-            #expect(try await client.send(bytes: fiveBytes) == 5)
-            #expect(try await client.receive(maxLength: 5) == fiveBytes)
+            #expect(try await client.send(fiveBytes.span) == 5)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: fiveBytes.count)
+            let received = try await client.receive(into: &buffer)
+            #expect(received == fiveBytes.count)
+            let isExpected = matches(buffer, fiveBytes)
+            #expect(isExpected)
         }
 
         await loop.terminate()

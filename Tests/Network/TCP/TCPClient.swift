@@ -18,8 +18,12 @@ func tcpClient() async throws {
         await ready.notify()
 
         let client = try await socket.accept()
-        let bytes = try await client.receive(maxLength: 5)
-        _ = try await client.send(bytes: bytes)
+        var buffer = UniqueArray<UInt8>(
+            repeating: 0,
+            count: fiveBytes.count)
+        let received = try await client.receive(into: &buffer)
+        #expect(received == fiveBytes.count)
+        _ = try await client.send(buffer.span)
     }
 
     Task {
@@ -27,14 +31,15 @@ func tcpClient() async throws {
         do {
             let stream = try await TCP.Client(host: "127.0.0.1", port: 6000)
                 .connect()
-            #expect(try await stream.write(from: fiveBytes.span) == 5)
+            #expect(try await stream.write(fiveBytes.span) == 5)
 
-            let storage = UnsafeMutableBufferPointer<UInt8>.allocate(
-                capacity: 5)
-            defer { storage.deallocate() }
-            var span = MutableSpan(_unsafeElements: storage)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: fiveBytes.count)
+            var span = buffer.mutableSpan
             #expect(try await stream.read(to: &span) == 5)
-            #expect(Array(storage) == fiveBytes)
+            let isExpected = matches(buffer, fiveBytes)
+            #expect(isExpected)
         } catch {
             Issue.record("\(error)")
         }

@@ -16,8 +16,9 @@ func udpSocketDefault() async throws {
             .bind(to: server)
         await ready.notify()
 
-        let result = try await socket.receive(maxLength: message.count)
-        _ = try await socket.send(bytes: result.bytes, to: result.from)
+        var buffer = UniqueArray<UInt8>(repeating: 0, count: message.count)
+        let result = try await socket.receive(into: &buffer)
+        _ = try await socket.send(buffer.span, to: result.from)
     }
 
     Task {
@@ -26,13 +27,19 @@ func udpSocketDefault() async throws {
             let server = try! Socket.Address("127.0.0.1", port: 3012)
             let socket = try UDP.Socket()
 
-            let written = try await socket.send(bytes: message, to: server)
+            let written = try await socket.send(
+                message.span,
+                to: server)
             #expect(written == message.count)
 
-            let result = try await socket.receive(maxLength: message.count)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: message.count)
+            let result = try await socket.receive(into: &buffer)
             #expect(result.from == server)
-            #expect(result.bytes.count == message.count)
-            #expect(result.bytes == message)
+            #expect(result.count == message.count)
+            let isExpected = matches(buffer, message)
+            #expect(isExpected)
         } catch {
             Issue.record("\(error)")
         }
@@ -53,8 +60,9 @@ func udpSocketIPv4() async throws {
             .bind(to: server)
         await ready.notify()
 
-        let result = try await socket.receive(maxLength: message.count)
-        _ = try await socket.send(bytes: result.bytes, to: result.from)
+        var buffer = UniqueArray<UInt8>(repeating: 0, count: message.count)
+        let result = try await socket.receive(into: &buffer)
+        _ = try await socket.send(buffer.span, to: result.from)
     }
 
     Task {
@@ -63,13 +71,19 @@ func udpSocketIPv4() async throws {
             let server = try! Socket.Address("127.0.0.1", port: 3014)
             let socket = try UDP.Socket(family: .inet)
 
-            let written = try await socket.send(bytes: message, to: server)
+            let written = try await socket.send(
+                message.span,
+                to: server)
             #expect(written == message.count)
 
-            let result = try await socket.receive(maxLength: message.count)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: message.count)
+            let result = try await socket.receive(into: &buffer)
             #expect(result.from == server)
-            #expect(result.bytes.count == message.count)
-            #expect(result.bytes == message)
+            #expect(result.count == message.count)
+            let isExpected = matches(buffer, message)
+            #expect(isExpected)
         } catch {
             Issue.record("\(error)")
         }
@@ -90,8 +104,9 @@ func udpSocketIPv6() async throws {
             .bind(to: server)
         await ready.notify()
 
-        let result = try await socket.receive(maxLength: message.count)
-        _ = try await socket.send(bytes: result.bytes, to: result.from)
+        var buffer = UniqueArray<UInt8>(repeating: 0, count: message.count)
+        let result = try await socket.receive(into: &buffer)
+        _ = try await socket.send(buffer.span, to: result.from)
     }
 
     Task {
@@ -100,13 +115,19 @@ func udpSocketIPv6() async throws {
             let server = try! Socket.Address("::1", port: 3004)
             let socket = try UDP.Socket(family: .inet6)
 
-            let written = try await socket.send(bytes: message, to: server)
+            let written = try await socket.send(
+                message.span,
+                to: server)
             #expect(written == message.count)
 
-            let result = try await socket.receive(maxLength: message.count)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: message.count)
+            let result = try await socket.receive(into: &buffer)
             #expect(result.from == server)
-            #expect(result.bytes.count == message.count)
-            #expect(result.bytes == message)
+            #expect(result.count == message.count)
+            let isExpected = matches(buffer, message)
+            #expect(isExpected)
         } catch {
             Issue.record("\(error)")
         }
@@ -139,8 +160,9 @@ func udpSocketUnix() async throws {
             .bind(to: server)
         await ready.notify()
 
-        let result = try await socket.receive(maxLength: message.count)
-        _ = try await socket.send(bytes: result.bytes, to: result.from)
+        var buffer = UniqueArray<UInt8>(repeating: 0, count: message.count)
+        let result = try await socket.receive(into: &buffer)
+        _ = try await socket.send(buffer.span, to: result.from)
     }
 
     Task {
@@ -151,13 +173,19 @@ func udpSocketUnix() async throws {
             let socket = try UDP.Socket(family: .local)
                 .bind(to: client)
 
-            let written = try await socket.send(bytes: message, to: server)
+            let written = try await socket.send(
+                message.span,
+                to: server)
             #expect(written == message.count)
 
-            let result = try await socket.receive(maxLength: message.count)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: message.count)
+            let result = try await socket.receive(into: &buffer)
             #expect(result.from == server)
-            #expect(result.bytes.count == message.count)
-            #expect(result.bytes == message)
+            #expect(result.count == message.count)
+            let isExpected = matches(buffer, message)
+            #expect(isExpected)
         } catch {
             Issue.record("\(error)")
         }

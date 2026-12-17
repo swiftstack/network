@@ -62,68 +62,19 @@ public struct Socket: Sendable {
         }
     }
 
-    public func send(bytes: UnsafeRawPointer, count: Int) throws -> Int {
-        try positiveResult {
-            Platform.send(descriptor.rawValue, bytes, count, noSignal)
-        }
-    }
-
-    public func receive(
-        to buffer: UnsafeMutableRawPointer,
-        count: Int
-    ) throws -> Int {
-        try positiveResult {
-            Platform.recv(descriptor.rawValue, buffer, count, 0)
-        }
-    }
-
-    public func send(
-        bytes: UnsafeRawPointer,
-        count: Int,
-        to address: Address
-    ) throws -> Int {
-        var copy = address
-        return try positiveResult {
-            Platform.sendto(
-                descriptor.rawValue,
-                bytes,
-                count,
-                noSignal,
-                rebounded(&copy),
-                copy.size)
-        }
-    }
-
-    public func receive(
-        to buffer: UnsafeMutableRawPointer,
-        count: Int
-    ) throws -> (count: Int, from: Network.Socket.Address) {
-        var storage = sockaddr_storage()
-        var size = sockaddr_storage.size
-        let received = try positiveResult {
-            Platform.recvfrom(
-                descriptor.rawValue,
-                buffer,
-                count,
-                0,
-                rebounded(&storage),
-                &size)
-        }
-        guard let address = Address(storage) else {
-            throw Error.invalidArgument
-        }
-        return (received, address)
-    }
-
     @inline(__always)
     @discardableResult
-    private func positiveResult<Result: SignedInteger>(
-        _ task: () -> Result
+    func positiveResult<Result: SignedInteger>(
+        _ task: () throws -> Result
     ) throws -> Result {
-        let result = task()
-        guard result != -1 else {
-            throw Socket.Error()
+        do {
+            let result = try task()
+            guard result != -1 else {
+                throw Socket.Error()
+            }
+            return result
+        } catch let error as SystemError {
+            throw Socket.Error(error)
         }
-        return result
     }
 }

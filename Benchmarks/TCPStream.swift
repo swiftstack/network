@@ -133,7 +133,7 @@ private func streamWrite(
     var total = 0
     while total < bytes.count {
         let part = bytes.extracting(droppingFirst: total)
-        let sent = try await stream.write(from: part)
+        let sent = try await stream.write(part)
         guard sent > 0 else {
             throw BenchmarkError.unexpectedEOF
         }

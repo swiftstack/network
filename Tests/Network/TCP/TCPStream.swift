@@ -20,13 +20,15 @@ func networkStream() async throws {
         let server = try await listener.accept()
         let stream = TCP.Stream(socket: server)
 
-        let storage = UnsafeMutableBufferPointer<UInt8>.allocate(capacity: 5)
-        defer { storage.deallocate() }
-        var span = MutableSpan(_unsafeElements: storage)
+        var buffer = UniqueArray<UInt8>(
+            repeating: 0,
+            count: fiveBytes.count)
+        var span = buffer.mutableSpan
         #expect(try await stream.read(to: &span) == 5)
-        #expect(Array(storage) == fiveBytes)
+        let isExpected = matches(buffer, fiveBytes)
+        #expect(isExpected)
 
-        #expect(try await stream.write(from: fiveBytes.span) == 5)
+        #expect(try await stream.write(fiveBytes.span) == 5)
     }
 
     Task {
@@ -35,13 +37,15 @@ func networkStream() async throws {
             let client = try await TCP.Socket()
                 .connect(to: "127.0.0.1", port: 7000)
             let stream = TCP.Stream(socket: client)
-            #expect(try await stream.write(from: fiveBytes.span) == 5)
+            #expect(try await stream.write(fiveBytes.span) == 5)
 
-            let storage = UnsafeMutableBufferPointer<UInt8>.allocate(
-                capacity: 5)
-            defer { storage.deallocate() }
-            var span = MutableSpan(_unsafeElements: storage)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: fiveBytes.count)
+            var span = buffer.mutableSpan
             #expect(try await stream.read(to: &span) == 5)
+            let isExpected = matches(buffer, fiveBytes)
+            #expect(isExpected)
         } catch {
             Issue.record("\(error)")
         }
@@ -76,14 +80,13 @@ func networkStreamError() async throws {
         await accepted.wait()
         try client.close()
 
-        let storage = UnsafeMutableBufferPointer<UInt8>.allocate(capacity: 100)
-        defer { storage.deallocate() }
-        var span = MutableSpan(_unsafeElements: storage)
+        var buffer = UniqueArray<UInt8>(repeating: 0, count: 100)
+        var span = buffer.mutableSpan
         await #expect(throws: Socket.Error.badDescriptor) {
             _ = try await stream.read(to: &span)
         }
         await #expect(throws: Socket.Error.badDescriptor) {
-            _ = try await stream.write(from: Span(_unsafeElements: storage))
+            _ = try await stream.write(buffer.span)
         }
 
         await loop.terminate()

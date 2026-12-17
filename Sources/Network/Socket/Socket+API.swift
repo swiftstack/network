@@ -1,3 +1,5 @@
+import Platform
+
 extension Socket {
     @discardableResult
     public func bind(to address: String, port: Port) throws -> Self {
@@ -8,7 +10,9 @@ extension Socket {
     public func bind(to address: String) throws -> Self {
         try bind(to: try Address(unix: address))
     }
+}
 
+extension Socket {
     @discardableResult
     public func connect(to address: String, port: Port) throws -> Self {
         try connect(to: try Address(address, port: port))
@@ -21,44 +25,58 @@ extension Socket {
 }
 
 extension Socket {
-    public func send(bytes: UnsafeRawBufferPointer) throws -> Int {
-        try send(bytes: bytes.baseAddress!, count: bytes.count)
+    public func send(_ bytes: Span<UInt8>) throws -> Int {
+        return try positiveResult {
+            try descriptor.send(bytes, flags: noSignal)
+        }
     }
 
-    public func send(
-        bytes: UnsafeRawBufferPointer,
-        to address: Address
-    ) throws -> Int {
-        try send(bytes: bytes.baseAddress!, count: bytes.count, to: address)
+    public func send(_ bytes: Span<UInt8>, to address: Address) throws -> Int {
+        switch address {
+        case .ip4(let address):
+            return try positiveResult {
+                try descriptor.send(
+                    bytes,
+                    to: address,
+                    flags: noSignal)
+            }
+        case .ip6(let address):
+            return try positiveResult {
+                try descriptor.send(
+                    bytes,
+                    to: address,
+                    flags: noSignal)
+            }
+        case .unix(let address):
+            return try positiveResult {
+                try descriptor.send(
+                    bytes,
+                    to: address,
+                    flags: noSignal)
+            }
+        }
     }
+}
 
-    public func send(bytes: [UInt8]) throws -> Int {
-        try send(bytes: bytes, count: bytes.count)
-    }
-
-    public func send(bytes: [UInt8], to address: Address) throws -> Int {
-        try send(bytes: bytes, count: bytes.count, to: address)
-    }
-
-    public func receive(to buffer: inout [UInt8]) throws -> Int {
-        try receive(to: &buffer, count: buffer.count)
+extension Socket {
+    public func receive(to buffer: inout MutableSpan<UInt8>) throws -> Int {
+        return try positiveResult {
+            try descriptor.receive(to: &buffer)
+        }
     }
 
     public func receive(
-        to buffer: inout [UInt8]
-    ) throws -> (count: Int, from: Network.Socket.Address) {
-        try receive(to: &buffer, count: buffer.count)
-    }
-
-    public func receive(
-        to buffer: UnsafeMutableRawBufferPointer
-    ) throws -> Int {
-        try receive(to: buffer.baseAddress!, count: buffer.count)
-    }
-
-    public func receive(
-        to buffer: UnsafeMutableRawBufferPointer
-    ) throws -> (count: Int, from: Network.Socket.Address) {
-        try receive(to: buffer.baseAddress!, count: buffer.count)
+        to buffer: inout MutableSpan<UInt8>
+    ) throws -> (count: Int, from: Address) {
+        var storage = sockaddr_storage()
+        let received = try positiveResult {
+            try descriptor.receive(
+                to: &buffer,
+                from: &storage)
+        }
+        guard let address = Address(storage) else {
+            throw Socket.Error.invalidArgument
+        }
+        return (received, address)
     }
 }

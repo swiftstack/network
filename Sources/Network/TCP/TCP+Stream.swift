@@ -15,9 +15,9 @@ extension TCP {
         }
 
         public func write(
-            from buffer: Span<UInt8>
+            _ buffer: Span<UInt8>
         ) async throws -> Int {
-            try await socket.send(bytes: buffer)
+            try await socket.send(buffer)
         }
     }
 }

@@ -19,7 +19,7 @@ struct DNS {
 
         let request = query.bytes
         _ = try await socket.send(
-            bytes: request.span,
+            request.span,
             to: server,
             deadline: deadline)
         var buffer = UniqueArray<UInt8>(repeating: 0, count: 1024)

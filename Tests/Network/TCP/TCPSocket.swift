@@ -19,8 +19,12 @@ func socketDefault() async throws {
             await ready.notify()
 
             let client = try await socket.accept()
-            let response = try await client.receive(maxLength: message.count)
-            _ = try await client.send(bytes: response)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: message.count)
+            let received = try await client.receive(into: &buffer)
+            #expect(received == message.count)
+            _ = try await client.send(buffer.span)
         } catch {
             Issue.record("\(error)")
             await ready.notify()
@@ -34,12 +38,16 @@ func socketDefault() async throws {
             let socket = try await TCP.Socket()
                 .connect(to: "127.0.0.1", port: 3010)
 
-            let written = try await socket.send(bytes: message)
+            let written = try await socket.send(message.span)
             #expect(written == message.count)
 
-            let response = try await socket.receive(maxLength: message.count)
-            #expect(response.count == message.count)
-            #expect(response == message)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: message.count)
+            let received = try await socket.receive(into: &buffer)
+            #expect(received == message.count)
+            let isExpected = matches(buffer, message)
+            #expect(isExpected)
         } catch {
             Issue.record("\(error)")
         }
@@ -61,8 +69,12 @@ func socketIPv4() async throws {
         await ready.notify()
 
         let client = try await socket.accept()
-        let response = try await client.receive(maxLength: message.count)
-        _ = try await client.send(bytes: response)
+        var buffer = UniqueArray<UInt8>(
+            repeating: 0,
+            count: message.count)
+        let received = try await client.receive(into: &buffer)
+        #expect(received == message.count)
+        _ = try await client.send(buffer.span)
     }
 
     Task {
@@ -71,12 +83,16 @@ func socketIPv4() async throws {
             let socket = try await TCP.Socket(family: .inet)
                 .connect(to: "127.0.0.1", port: 3001)
 
-            let written = try await socket.send(bytes: message)
+            let written = try await socket.send(message.span)
             #expect(written == message.count)
 
-            let response = try await socket.receive(maxLength: message.count)
-            #expect(response.count == message.count)
-            #expect(response == message)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: message.count)
+            let received = try await socket.receive(into: &buffer)
+            #expect(received == message.count)
+            let isExpected = matches(buffer, message)
+            #expect(isExpected)
         } catch {
             Issue.record("\(error)")
         }
@@ -98,8 +114,12 @@ func socketIPv6() async throws {
         await ready.notify()
 
         let client = try await socket.accept()
-        let response = try await client.receive(maxLength: message.count)
-        _ = try await client.send(bytes: response)
+        var buffer = UniqueArray<UInt8>(
+            repeating: 0,
+            count: message.count)
+        let received = try await client.receive(into: &buffer)
+        #expect(received == message.count)
+        _ = try await client.send(buffer.span)
     }
 
     Task {
@@ -108,12 +128,16 @@ func socketIPv6() async throws {
             let socket = try await TCP.Socket(family: .inet6)
                 .connect(to: "::1", port: 3003)
 
-            let written = try await socket.send(bytes: message)
+            let written = try await socket.send(message.span)
             #expect(written == message.count)
 
-            let response = try await socket.receive(maxLength: message.count)
-            #expect(response.count == message.count)
-            #expect(response == message)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: message.count)
+            let received = try await socket.receive(into: &buffer)
+            #expect(received == message.count)
+            let isExpected = matches(buffer, message)
+            #expect(isExpected)
         } catch {
             Issue.record("\(error)")
         }
@@ -145,8 +169,12 @@ func socketUnix() async throws {
         await ready.notify()
 
         let client = try await socket.accept()
-        let response = try await client.receive(maxLength: message.count)
-        _ = try await client.send(bytes: response)
+        var buffer = UniqueArray<UInt8>(
+            repeating: 0,
+            count: message.count)
+        let received = try await client.receive(into: &buffer)
+        #expect(received == message.count)
+        _ = try await client.send(buffer.span)
     }
 
     Task {
@@ -155,12 +183,16 @@ func socketUnix() async throws {
             let socket = try await TCP.Socket(family: .local)
                 .connect(to: address)
 
-            let written = try await socket.send(bytes: message)
+            let written = try await socket.send(message.span)
             #expect(written == message.count)
 
-            let response = try await socket.receive(maxLength: message.count)
-            #expect(response.count == message.count)
-            #expect(response == message)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: message.count)
+            let received = try await socket.receive(into: &buffer)
+            #expect(received == message.count)
+            let isExpected = matches(buffer, message)
+            #expect(isExpected)
         } catch {
             Issue.record("\(error)")
         }
@@ -190,8 +222,12 @@ func socketUnixSequenced() async throws {
             await ready.notify()
 
             let client = try await socket.accept()
-            let response = try await client.receive(maxLength: message.count)
-            _ = try await client.send(bytes: response)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: message.count)
+            let received = try await client.receive(into: &buffer)
+            #expect(received == message.count)
+            _ = try await client.send(buffer.span)
         } catch {
             Issue.record("\(error)")
             await ready.notify()
@@ -206,12 +242,16 @@ func socketUnixSequenced() async throws {
                 try await TCP.Socket(.init(family: .local, type: .sequenced))
                     .connect(to: "/tmp/testsequenced.sock")
 
-            let written = try await socket.send(bytes: message)
+            let written = try await socket.send(message.span)
             #expect(written == message.count)
 
-            let response = try await socket.receive(maxLength: message.count)
-            #expect(response.count == message.count)
-            #expect(response == message)
+            var buffer = UniqueArray<UInt8>(
+                repeating: 0,
+                count: message.count)
+            let received = try await socket.receive(into: &buffer)
+            #expect(received == message.count)
+            let isExpected = matches(buffer, message)
+            #expect(isExpected)
         } catch {
             Issue.record("\(error)")
         }

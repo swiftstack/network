@@ -170,7 +170,7 @@ extension sockaddr_un {
         guard address.starts(with: "/") else {
             throw Socket.Error.invalidArgument
         }
-        var bytes = [UInt8](address.utf8)
+        let bytes = address.utf8.span
         var sockaddr = sockaddr_un()
         let size = MemoryLayout.size(ofValue: sockaddr.sun_path)
         guard bytes.count < size else {
@@ -178,9 +178,12 @@ extension sockaddr_un {
         }
     #if os(macOS)
         sockaddr.sun_len = UInt8(sockaddr_un.size)
-    #endif
+#endif
         sockaddr.family = AF_UNIX
-        memcpy(&sockaddr.sun_path, &bytes, bytes.count)
+        withUnsafeMutableBytes(of: &sockaddr.sun_path) { buffer in
+            var destination = MutableSpan<UInt8>(_unsafeBytes: buffer)
+            destination.updateSubrange(0..<bytes.count, copying: bytes)
+        }
         self = sockaddr
     }
 }

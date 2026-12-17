@@ -124,7 +124,7 @@ private func rawWrite(
     var total = 0
     while total < bytes.count {
         let part = bytes.extracting(droppingFirst: total)
-        let sent = try await socket.send(bytes: part)
+        let sent = try await socket.send(part)
         guard sent > 0 else {
             throw BenchmarkError.unexpectedEOF
         }

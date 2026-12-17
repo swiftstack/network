@@ -20,7 +20,7 @@ func udpServer() async throws {
                     #expect(isExpected)
                     let socket = try UDP.Socket()
                     let sent = try await socket.send(
-                        bytes: datagram.bytes.span,
+                        datagram.bytes.span,
                         to: datagram.from)
                     #expect(sent == 5)
                 }
@@ -44,7 +44,7 @@ func udpServer() async throws {
             await ready.wait()
 
             let sent = try await socket.send(
-                bytes: fiveBytes.span,
+                fiveBytes.span,
                 to: server)
             #expect(sent == 5)
 

@@ -20,7 +20,15 @@ extension Socket {
         }
 
         init() {
-            switch errno {
+            self.init(code: errno)
+        }
+
+        init(_ error: SystemError) {
+            self.init(code: Int32(error.number))
+        }
+
+        private init(code: Int32) {
+            switch code {
             case EAGAIN: self = .again
             case EWOULDBLOCK: self = .wouldBlock
             case EINPROGRESS: self = .inProgress
@@ -29,7 +37,7 @@ extension Socket {
             case EINVAL: self = .invalidArgument
             case ECONNRESET: self = .connectionReset
             case EADDRINUSE: self = .alreadyInUse
-            default: self = .system(errno)
+            default: self = .system(code)
             }
         }
 

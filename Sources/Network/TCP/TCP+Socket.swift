@@ -67,31 +67,11 @@ public enum TCP {
         }
 
         public func send(
-            bytes: UnsafeRawPointer,
-            count: Int,
+            _ bytes: Span<UInt8>,
             deadline: Instant? = nil
         ) async throws -> Int {
             try await awaitIfNeeded(event: .write, deadline: deadline) {
-                try socket.send(bytes: bytes, count: count)
-            }
-        }
-
-        public func receive(
-            to buffer: UnsafeMutableRawPointer,
-            count: Int,
-            deadline: Instant? = nil
-        ) async throws -> Int {
-            try await awaitIfNeeded(event: .read, deadline: deadline) {
-                try socket.receive(to: buffer, count: count)
-            }
-        }
-
-        public func send(
-            bytes: Span<UInt8>,
-            deadline: Instant? = nil
-        ) async throws -> Int {
-            try await awaitIfNeeded(event: .write, deadline: deadline) {
-                try socket.send(bytes: bytes)
+                try socket.send(bytes)
             }
         }
 

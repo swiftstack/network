@@ -25,7 +25,7 @@ func tcpSocketSpanBuffers() async throws {
             let received = try await client.receive(into: &buffer)
             #expect(received == buffer.count)
 
-            let sent = try await client.send(bytes: buffer.span)
+            let sent = try await client.send(buffer.span)
             #expect(sent == buffer.count)
         } catch {
             Issue.record("\(error)")
@@ -41,7 +41,7 @@ func tcpSocketSpanBuffers() async throws {
                 .connect(to: "127.0.0.1", port: port)
             defer { try? socket.close() }
 
-            let sent = try await socket.send(bytes: payload.span)
+            let sent = try await socket.send(payload.span)
             #expect(sent == payload.count)
 
             var buffer = UniqueArray<UInt8>(repeating: 0, count: payload.count)
