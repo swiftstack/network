@@ -3,8 +3,9 @@ import Testing
 
 @Test("DNS rejects a truncated header")
 func dnsRejectsTruncatedHeader() async throws {
+    let bytes = [UInt8](repeating: 0, count: 11)
     #expect(throws: DNS.Error.self) {
-        _ = try Message(from: [UInt8](repeating: 0, count: 11))
+        _ = try Message(from: bytes.span)
     }
 }
 
@@ -15,7 +16,7 @@ func dnsRejectsTruncatedName() async throws {
         0x03, 0x61, 0x62,
     ]
     #expect(throws: DNS.Error.self) {
-        _ = try Message(from: bytes)
+        _ = try Message(from: bytes.span)
     }
 }
 
@@ -26,7 +27,7 @@ func dnsRejectsSelfReferencingNamePointer() async throws {
         0xc0, 0x0c,
     ]
     #expect(throws: DNS.Error.self) {
-        _ = try Message(from: bytes)
+        _ = try Message(from: bytes.span)
     }
 }
 
@@ -37,7 +38,7 @@ func dnsRejectsTruncatedCompressionPointer() async throws {
         0xc0,
     ]
     #expect(throws: DNS.Error.self) {
-        _ = try Message(from: bytes)
+        _ = try Message(from: bytes.span)
     }
 }
 
@@ -47,6 +48,6 @@ func dnsRejectsTruncatedResourceRecord() async throws {
         0, 0, 0x81, 0x80, 0, 0, 0, 1, 0, 0, 0, 0,
     ]
     #expect(throws: DNS.Error.self) {
-        _ = try Message(from: bytes)
+        _ = try Message(from: bytes.span)
     }
 }

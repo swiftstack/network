@@ -1,5 +1,5 @@
 extension Message {
-    init(from bytes: [UInt8]) throws {
+    init(from bytes: Span<UInt8>) throws {
         let headerSize = 12
         guard bytes.count >= headerSize else {
             throw DNS.Error.invalidMessage
@@ -40,7 +40,7 @@ extension Message {
         var offset = headerSize
 
         func decodeName(
-            from bytes: [UInt8],
+            from bytes: Span<UInt8>,
             offset: inout Int
         ) throws -> String {
             var nameParts = [String]()
@@ -77,15 +77,18 @@ extension Message {
                 guard offset + count <= bytes.count else {
                     throw DNS.Error.invalidName
                 }
-                let part = bytes[offset..<offset + count]
-                nameParts.append(String(decoding: part, as: UTF8.self))
+                let part = bytes.extracting(offset..<offset + count)
+                let label = part.withUnsafeBufferPointer { buffer in
+                    String(decoding: buffer, as: UTF8.self)
+                }
+                nameParts.append(label)
                 offset += count
             }
             return nameParts.joined(separator: ".")
         }
 
         func decodeType(
-            from bytes: [UInt8],
+            from bytes: Span<UInt8>,
             offset: inout Int
         ) throws -> ResourceType {
             guard offset + 2 <= bytes.count else {
@@ -100,7 +103,7 @@ extension Message {
         }
 
         func decodeClass(
-            from bytes: [UInt8],
+            from bytes: Span<UInt8>,
             offset: inout Int
         ) throws -> ResourceClass {
             guard offset + 2 <= bytes.count else {
@@ -123,7 +126,7 @@ extension Message {
         }
 
         func decodeTTL(
-            from bytes: [UInt8], offset: inout Int
+            from bytes: Span<UInt8>, offset: inout Int
         ) throws -> Int {
             guard offset + 4 <= bytes.count else {
                 throw DNS.Error.invalidResourceRecord
@@ -138,7 +141,7 @@ extension Message {
         }
 
         func decodeResourceRecord(
-            from bytes: [UInt8], offset: inout Int
+            from bytes: Span<UInt8>, offset: inout Int
         ) throws -> ResourceRecord {
             let name = try decodeName(from: bytes, offset: &offset)
             let type = try decodeType(from: bytes, offset: &offset)

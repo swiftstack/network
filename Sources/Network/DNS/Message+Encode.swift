@@ -1,11 +1,11 @@
 extension Message {
-    var bytes: [UInt8] {
-        var bytes = [UInt8]()
+    var bytes: UniqueArray<UInt8> {
+        var bytes = UniqueArray<UInt8>()
         encode(to: &bytes)
         return bytes
     }
 
-    func encode(to buffer: inout [UInt8]) {
+    func encode(to buffer: inout UniqueArray<UInt8>) {
         let id = UInt16(truncatingIfNeeded: self.id)
         buffer.append(UInt8(truncatingIfNeeded: id >> 8))
         buffer.append(UInt8(truncatingIfNeeded: id))
@@ -38,7 +38,9 @@ extension Message {
         for questionRecord in question {
             for part in questionRecord.name.split(separator: ".") {
                 buffer.append(UInt8(truncatingIfNeeded: part.utf8.count))
-                buffer.append(contentsOf: [UInt8](part.utf8))
+                for byte in part.utf8 {
+                    buffer.append(byte)
+                }
             }
             buffer.append(0)
 

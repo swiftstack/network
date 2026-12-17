@@ -17,15 +17,18 @@ struct DNS {
         let server = try Socket.Address(nameserver, port: .dns)
         let socket = try UDP.Socket()
 
+        let request = query.bytes
         _ = try await socket.send(
-            bytes: query.bytes,
+            bytes: request.span,
             to: server,
             deadline: deadline)
+        var buffer = UniqueArray<UInt8>(repeating: 0, count: 1024)
         let result = try await socket.receive(
-            maxLength: 1024,
+            into: &buffer,
             deadline: deadline)
 
-        return try Message(from: result.bytes)
+        return try Message(
+            from: buffer.span.extracting(first: result.count))
     }
 
     public static func resolve(

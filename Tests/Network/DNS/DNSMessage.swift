@@ -8,7 +8,7 @@ func request() async throws {
                           0x6b, 0x64, 0x75, 0x63, 0x6b, 0x67, 0x6f, 0x03,
                           0x63, 0x6f, 0x6d, 0x00, 0x00, 0x01, 0x00, 0x01]
 
-    let message = try Message(from: bytes)
+    let message = try Message(from: bytes.span)
     #expect(message.id == 0xeef7)
     #expect(message.type == .query)
     #expect(message.kind == .query)
@@ -24,7 +24,9 @@ func request() async throws {
     #expect(message.authority == [ResourceRecord]())
     #expect(message.additional == [ResourceRecord]())
 
-    #expect(message.bytes == bytes)
+    let encoded = message.bytes
+    let isExpected = matches(encoded, bytes)
+    #expect(isExpected)
 }
 
 @Test("DNS Response")
@@ -59,7 +61,7 @@ func response() async throws {
                           0x00, 0x01, 0x00, 0x01, 0x51, 0x80, 0x00, 0x06,
                           0x03, 0x6e, 0x73, 0x31, 0xc0, 0x90]
 
-    let message = try Message(from: bytes)
+    let message = try Message(from: bytes.span)
     #expect(message.id == 0xeef7)
     #expect(message.type == .response)
     #expect(message.kind == .query)
