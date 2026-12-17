@@ -168,14 +168,14 @@ extension Message {
                     bytes[offset+3]))
             case (.aaaa, 16):
                 data = .aaaa(IPv6(
-                    UInt16(bytes[offset]) | UInt16(bytes[offset+1]),
-                    UInt16(bytes[offset+2]) | UInt16(bytes[offset+3]),
-                    UInt16(bytes[offset+4]) | UInt16(bytes[offset+5]),
-                    UInt16(bytes[offset+6]) | UInt16(bytes[offset+7]),
-                    UInt16(bytes[offset+8]) | UInt16(bytes[offset+9]),
-                    UInt16(bytes[offset+10]) | UInt16(bytes[offset+11]),
-                    UInt16(bytes[offset+12]) | UInt16(bytes[offset+13]),
-                    UInt16(bytes[offset+14]) | UInt16(bytes[offset+15])))
+                    UInt16(bytes[offset]) << 8 | UInt16(bytes[offset+1]),
+                    UInt16(bytes[offset+2]) << 8 | UInt16(bytes[offset+3]),
+                    UInt16(bytes[offset+4]) << 8 | UInt16(bytes[offset+5]),
+                    UInt16(bytes[offset+6]) << 8 | UInt16(bytes[offset+7]),
+                    UInt16(bytes[offset+8]) << 8 | UInt16(bytes[offset+9]),
+                    UInt16(bytes[offset+10]) << 8 | UInt16(bytes[offset+11]),
+                    UInt16(bytes[offset+12]) << 8 | UInt16(bytes[offset+13]),
+                    UInt16(bytes[offset+14]) << 8 | UInt16(bytes[offset+15])))
             case (.ns, _):
                 var copyOffset = offset
                 let name = try decodeName(from: bytes, offset: &copyOffset)

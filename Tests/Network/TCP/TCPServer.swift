@@ -5,69 +5,72 @@ import Platform
 
 @testable import Network
 
-@Test("TCP.Server")
-func tcpServer() async throws {
-    let ready = Condition()
+extension NetworkTests {
 
-    let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
+    @Test("TCP.Server")
+    func tcpServer() async throws {
+        let ready = Condition()
 
-    Task {
-        do {
-            let server = try TCP.Server(host: "127.0.0.1", port: 5000)
-            await server.onClient { socket in
-                do {
-                    var buffer = UniqueArray<UInt8>(
-                        repeating: 0,
-                        count: fiveBytes.count)
-                    let received = try await socket.receive(into: &buffer)
-                    #expect(received == fiveBytes.count)
-                    let isExpected = matches(buffer, fiveBytes)
-                    #expect(isExpected)
-                    #expect(try await socket.send(buffer.span) == 5)
-                } catch {
-                    // fixes build failure
-                    #expect(throws: Never.self) {
-                        throw error
+        let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
+
+        Task {
+            do {
+                let server = try TCP.Server(host: "127.0.0.1", port: 5000)
+                await server.onClient { socket in
+                    do {
+                        var buffer = UniqueArray<UInt8>(
+                            repeating: 0,
+                            count: fiveBytes.count)
+                        let received = try await socket.receive(into: &buffer)
+                        #expect(received == fiveBytes.count)
+                        let isExpected = matches(buffer, fiveBytes)
+                        #expect(isExpected)
+                        #expect(try await socket.send(buffer.span) == 5)
+                    } catch {
+                        // fixes build failure
+                        #expect(throws: Never.self) {
+                            throw error
+                        }
                     }
                 }
-            }
-            await ready.notify()
-            try await server.start()
-        } catch {
-            // fixes build failure
-            #expect(throws: Never.self) {
-                throw error
+                await ready.notify()
+                try await server.start()
+            } catch {
+                // fixes build failure
+                #expect(throws: Never.self) {
+                    throw error
+                }
             }
         }
-    }
 
-    Task {
-        await #expect(throws: Never.self) {
-            await ready.wait()
-            let client = try await TCP.Socket()
-                .connect(to: "127.0.0.1", port: 5000)
-            #expect(try await client.send(fiveBytes.span) == 5)
-            var buffer = UniqueArray<UInt8>(
-                repeating: 0,
-                count: fiveBytes.count)
-            let received = try await client.receive(into: &buffer)
-            #expect(received == fiveBytes.count)
-            let isExpected = matches(buffer, fiveBytes)
-            #expect(isExpected)
+        Task {
+            await #expect(throws: Never.self) {
+                await ready.wait()
+                let client = try await TCP.Socket()
+                    .connect(to: "127.0.0.1", port: 5000)
+                #expect(try await client.send(fiveBytes.span) == 5)
+                var buffer = UniqueArray<UInt8>(
+                    repeating: 0,
+                    count: fiveBytes.count)
+                let received = try await client.receive(into: &buffer)
+                #expect(received == fiveBytes.count)
+                let isExpected = matches(buffer, fiveBytes)
+                #expect(isExpected)
+            }
+
+            await loop.terminate()
         }
 
-        await loop.terminate()
+        await loop.run()
     }
 
-    await loop.run()
-}
+    @Test("TCP.Server chained api calls")
+    func tcpServerChainedAPICalls() async throws {
+        let server = try await TCP.Server(host: "127.0.0.1", port: 5001)
+            .onClient { _ in }
+            .onError { _ in }
+            .bind()
 
-@Test("TCP.Server chained api calls")
-func tcpServerChainedAPICalls() async throws {
-    let server = try await TCP.Server(host: "127.0.0.1", port: 5001)
-        .onClient { _ in }
-        .onError { _ in }
-        .bind()
-
-    #expect(server.address == "127.0.0.1:5001")
+        #expect(server.address == "127.0.0.1:5001")
+    }
 }

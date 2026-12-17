@@ -9,13 +9,17 @@ struct DNS {
 
     static func makeRequest(
         query: Message,
-        deadline: Instant? = nil
+        deadline: Instant? = nil,
+        server: Socket.Address? = nil
     ) async throws -> Message {
-        guard let nameserver = nameservers.first else {
-            throw DNS.Error.invalidResourceRecord
-        }
-        let server = try Socket.Address(nameserver, port: .dns)
+        let server = try server ?? {
+            guard let nameserver = nameservers.first else {
+                throw DNS.Error.invalidResourceRecord
+            }
+            return try Socket.Address(nameserver, port: .dns)
+        }()
         let socket = try UDP.Socket()
+        defer { try? socket.close() }
 
         let request = query.bytes
         _ = try await socket.send(
@@ -34,7 +38,8 @@ struct DNS {
     public static func resolve(
         domain: String,
         type: ResourceType = .a,
-        deadline: Instant? = nil
+        deadline: Instant? = nil,
+        server: Socket.Address? = nil
     ) async throws -> [IPAddress] {
         // TODO: separate by resource type
         guard await cache[domain] == nil else {
@@ -43,7 +48,8 @@ struct DNS {
 
         let response = try await makeRequest(
             query: Message(domain: domain, type: type),
-            deadline: deadline)
+            deadline: deadline,
+            server: server)
 
         let result = response.answer.reduce([IPAddress]()) { result, next in
             var result = result

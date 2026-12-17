@@ -6,45 +6,48 @@ import Platform
 @testable import Stream
 @testable import Network
 
-@Test("TCP.Client")
-func tcpClient() async throws {
-    let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
-    let ready = Condition()
+extension NetworkTests {
 
-    Task {
-        let socket = try await TCP.Socket()
-            .bind(to: "127.0.0.1", port: 6000)
-            .listen()
-        await ready.notify()
+    @Test("TCP.Client")
+    func tcpClient() async throws {
+        let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
+        let ready = Condition()
 
-        let client = try await socket.accept()
-        var buffer = UniqueArray<UInt8>(
-            repeating: 0,
-            count: fiveBytes.count)
-        let received = try await client.receive(into: &buffer)
-        #expect(received == fiveBytes.count)
-        _ = try await client.send(buffer.span)
-    }
+        Task {
+            let socket = try await TCP.Socket()
+                .bind(to: "127.0.0.1", port: 6000)
+                .listen()
+            await ready.notify()
 
-    Task {
-        await ready.wait()
-        do {
-            let stream = try await TCP.Client(host: "127.0.0.1", port: 6000)
-                .connect()
-            #expect(try await stream.write(fiveBytes.span) == 5)
-
+            let client = try await socket.accept()
             var buffer = UniqueArray<UInt8>(
                 repeating: 0,
                 count: fiveBytes.count)
-            var span = buffer.mutableSpan
-            #expect(try await stream.read(to: &span) == 5)
-            let isExpected = matches(buffer, fiveBytes)
-            #expect(isExpected)
-        } catch {
-            Issue.record("\(error)")
+            let received = try await client.receive(into: &buffer)
+            #expect(received == fiveBytes.count)
+            _ = try await client.send(buffer.span)
         }
-        await loop.terminate()
-    }
 
-    await loop.run()
+        Task {
+            await ready.wait()
+            do {
+                let stream = try await TCP.Client(host: "127.0.0.1", port: 6000)
+                    .connect()
+                #expect(try await stream.write(fiveBytes.span) == 5)
+
+                var buffer = UniqueArray<UInt8>(
+                    repeating: 0,
+                    count: fiveBytes.count)
+                var span = buffer.mutableSpan
+                #expect(try await stream.read(to: &span) == 5)
+                let isExpected = matches(buffer, fiveBytes)
+                #expect(isExpected)
+            } catch {
+                Issue.record("\(error)")
+            }
+            await loop.terminate()
+        }
+
+        await loop.run()
+    }
 }

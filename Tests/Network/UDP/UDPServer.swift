@@ -5,67 +5,70 @@ import Platform
 
 @testable import Network
 
-@Test("UDP.Server")
-func udpServer() async throws {
-    let ready = Condition()
+extension NetworkTests {
 
-    let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
+    @Test("UDP.Server")
+    func udpServer() async throws {
+        let ready = Condition()
 
-    Task {
-        do {
-            let server = try UDP.Server(host: "127.0.0.1", port: 8000)
-            await server.onData { datagram in
-                await #expect(throws: Never.self) {
-                    let isExpected = matches(datagram.bytes, fiveBytes)
-                    #expect(isExpected)
-                    let socket = try UDP.Socket()
-                    let sent = try await socket.send(
-                        datagram.bytes.span,
-                        to: datagram.from)
-                    #expect(sent == 5)
+        let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
+
+        Task {
+            do {
+                let server = try UDP.Server(host: "127.0.0.1", port: 8000)
+                await server.onData { datagram in
+                    await #expect(throws: Never.self) {
+                        let isExpected = matches(datagram.bytes, fiveBytes)
+                        #expect(isExpected)
+                        let socket = try UDP.Socket()
+                        let sent = try await socket.send(
+                            datagram.bytes.span,
+                            to: datagram.from)
+                        #expect(sent == 5)
+                    }
+                }
+                try await server.bind()
+                await ready.notify()
+                try await server.start()
+            } catch {
+                // fixes build failure
+                #expect(throws: Never.self) {
+                    throw error
                 }
             }
-            try await server.bind()
-            await ready.notify()
-            try await server.start()
-        } catch {
-            // fixes build failure
-            #expect(throws: Never.self) {
-                throw error
+        }
+
+        Task {
+            await #expect(throws: Never.self) {
+                let server = try Socket.Address("127.0.0.1", port: 8000)
+                let socket = try UDP.Socket()
+
+                await ready.wait()
+
+                let sent = try await socket.send(
+                    fiveBytes.span,
+                    to: server)
+                #expect(sent == 5)
+
+                var data = UniqueArray<UInt8>(repeating: 0, count: 5)
+                let (received, _) = try await socket.receive(into: &data)
+                #expect(received == 5)
+                let isExpected = matches(data, fiveBytes)
+                #expect(isExpected)
             }
+            await loop.terminate()
         }
+
+        await loop.run()
     }
 
-    Task {
-        await #expect(throws: Never.self) {
-            let server = try Socket.Address("127.0.0.1", port: 8000)
-            let socket = try UDP.Socket()
+    @Test("UDP.Server chained api calls")
+    func udpServerChainedAPICalls() async throws {
+        let address = try await UDP.Server(host: "127.0.0.1", port: 8001)
+            .onData { _ in }
+            .onError { _ in }
+            .address
 
-            await ready.wait()
-
-            let sent = try await socket.send(
-                fiveBytes.span,
-                to: server)
-            #expect(sent == 5)
-
-            var data = UniqueArray<UInt8>(repeating: 0, count: 5)
-            let (received, _) = try await socket.receive(into: &data)
-            #expect(received == 5)
-            let isExpected = matches(data, fiveBytes)
-            #expect(isExpected)
-        }
-        await loop.terminate()
+        #expect(address == "127.0.0.1:8001")
     }
-
-    await loop.run()
-}
-
-@Test("UDP.Server chained api calls")
-func udpServerChainedAPICalls() async throws {
-    let address = try await UDP.Server(host: "127.0.0.1", port: 8001)
-        .onData { _ in }
-        .onError { _ in }
-        .address
-
-    #expect(address == "127.0.0.1:8001")
 }

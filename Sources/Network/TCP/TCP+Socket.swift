@@ -55,9 +55,11 @@ public enum TCP {
                 }
             } catch let error as Network.Socket.Error
                 where error == .inProgress {
-                try await loop.wait(for: socket.descriptor,
+                try await loop.wait(
+                    for: socket.descriptor,
                     event: .write,
                     deadline: deadline)
+                try socket.throwIfSocketError()
             }
             return self
         }
