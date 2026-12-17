@@ -32,6 +32,10 @@ let package = Package(
                 .product(name: "Platform", package: "platform"),
                 .product(name: "Event", package: "event"),
                 .product(name: "Stream", package: "stream"),
+            ],
+            swiftSettings: [
+                .enableExperimentalFeature("Lifetimes"),
+                .treatWarning("EmbeddedRestrictions", as: .error)
             ]),
         .testTarget(
             name: "Tests",
