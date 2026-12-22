@@ -75,9 +75,8 @@ public enum UDP {
                 } catch let error as Network.Socket.Error {
                     switch error {
                     case .again, .wouldBlock, .interrupted:
-                        try await loop.wait(
-                            for: socket.descriptor,
-                            event: event,
+                        try await socket.descriptor.wait(
+                            for: event,
                             deadline: deadline)
                     default:
                         throw error

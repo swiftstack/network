@@ -55,9 +55,8 @@ public enum TCP {
                 }
             } catch let error as Network.Socket.Error
                 where error == .inProgress {
-                try await loop.wait(
-                    for: socket.descriptor,
-                    event: .write,
+                try await socket.descriptor.wait(
+                    for: .write,
                     deadline: deadline)
                 try socket.throwIfSocketError()
             }
@@ -105,9 +104,8 @@ public enum TCP {
                 } catch let error as Network.Socket.Error {
                     switch error {
                     case .again, .wouldBlock, .interrupted:
-                        try await loop.wait(
-                            for: socket.descriptor,
-                            event: event,
+                        try await socket.descriptor.wait(
+                            for: event,
                             deadline: deadline)
                     default:
                         throw error
