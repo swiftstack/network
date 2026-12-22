@@ -1,3 +1,4 @@
+import _Concurrency
 import Platform
 
 struct DNS {

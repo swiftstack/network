@@ -20,7 +20,7 @@ extension Socket {
         }
 
         init() {
-            self.init(code: errno)
+            self.init(code: Int32(SystemError().number))
         }
 
         init(_ error: SystemError) {
