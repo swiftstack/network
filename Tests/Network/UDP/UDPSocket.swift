@@ -12,7 +12,7 @@ extension NetworkTests {
         let message = [UInt8]("ping".utf8)
         let ready = Condition()
 
-        Task {
+        let server = Task {
             let server = try! Socket.Address("127.0.0.1", port: 3012)
             let socket = try UDP.Socket()
                 .bind(to: server)
@@ -23,7 +23,7 @@ extension NetworkTests {
             _ = try await socket.send(buffer.span, to: result.from)
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let server = try! Socket.Address("127.0.0.1", port: 3012)
@@ -45,10 +45,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 
     @Test("UDP Socket IPv4")
@@ -56,7 +56,7 @@ extension NetworkTests {
         let message = [UInt8]("ping".utf8)
         let ready = Condition()
 
-        Task {
+        let server = Task {
             let server = try! Socket.Address("127.0.0.1", port: 3014)
             let socket = try UDP.Socket(family: .inet)
                 .bind(to: server)
@@ -67,7 +67,7 @@ extension NetworkTests {
             _ = try await socket.send(buffer.span, to: result.from)
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let server = try! Socket.Address("127.0.0.1", port: 3014)
@@ -89,10 +89,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 
     @Test("UDP Socket IPv6")
@@ -100,7 +100,7 @@ extension NetworkTests {
         let message = [UInt8]("ping".utf8)
         let ready = Condition()
 
-        Task {
+        let server = Task {
             let server = try! Socket.Address("::1", port: 3004)
             let socket = try UDP.Socket(family: .inet6)
                 .bind(to: server)
@@ -111,7 +111,7 @@ extension NetworkTests {
             _ = try await socket.send(buffer.span, to: result.from)
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let server = try! Socket.Address("::1", port: 3004)
@@ -133,10 +133,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 
     @Test("UDP Socket Unix")
@@ -156,7 +156,7 @@ extension NetworkTests {
 
         let ready = Condition()
 
-        Task {
+        let server = Task {
             let server = try! Socket.Address(serverSocket)
             let socket = try UDP.Socket(family: .local)
                 .bind(to: server)
@@ -167,7 +167,7 @@ extension NetworkTests {
             _ = try await socket.send(buffer.span, to: result.from)
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let server = try! Socket.Address(serverSocket)
@@ -191,9 +191,9 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 }

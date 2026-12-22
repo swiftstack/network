@@ -87,7 +87,7 @@ extension UDP {
                     bytes.removeLast(bytes.count - count)
                     let datagram = Datagram(bytes: consume bytes, from: from)
                     Task { await onData(datagram) }
-                } catch Loop.Error.terminated {
+                } catch EventError.terminated, EventError.cancelled {
                     return
                 } catch {
                     await onError(error)

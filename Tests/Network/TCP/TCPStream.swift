@@ -13,7 +13,7 @@ extension NetworkTests {
         let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
         let ready = Condition()
 
-        Task {
+        let server = Task {
             let listener = try await TCP.Socket()
                 .bind(to: "127.0.0.1", port: 7000)
                 .listen()
@@ -33,7 +33,7 @@ extension NetworkTests {
             #expect(try await stream.write(fiveBytes.span) == 5)
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let client = try await TCP.Socket()
@@ -51,10 +51,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 
     @Test("NetworkStreamError")
@@ -63,7 +63,7 @@ extension NetworkTests {
 
         let accepted = Condition()
 
-        Task {
+        let server = Task {
             let listener = try await TCP.Socket()
                 .bind(to: "127.0.0.1", port: 7001)
                 .listen()
@@ -73,7 +73,7 @@ extension NetworkTests {
             await accepted.notify()
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             let client = try await TCP.Socket()
                 .connect(to: "127.0.0.1", port: 7001)
@@ -92,9 +92,9 @@ extension NetworkTests {
                 _ = try await stream.write(buffer.span)
             }
 
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        try await client.value
     }
 }

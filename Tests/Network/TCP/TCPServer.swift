@@ -13,7 +13,7 @@ extension NetworkTests {
 
         let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
 
-        Task {
+        let server = Task {
             do {
                 let server = try TCP.Server(host: "127.0.0.1", port: 5000)
                 await server.onClient { socket in
@@ -43,7 +43,7 @@ extension NetworkTests {
             }
         }
 
-        Task {
+        let client = Task {
             await #expect(throws: Never.self) {
                 await ready.wait()
                 let client = try await TCP.Socket()
@@ -57,11 +57,11 @@ extension NetworkTests {
                 let isExpected = matches(buffer, fiveBytes)
                 #expect(isExpected)
             }
-
-            await loop.terminate()
         }
 
-        await loop.run()
+        await client.value
+        server.cancel()
+        await server.value
     }
 
     @Test("TCP.Server chained api calls")

@@ -47,11 +47,10 @@ private func serveMockDNS(_ socket: UDP.Socket) async {
             let (count, from) = try await socket.receive(into: &request)
             let response = makeMockDNSResponse(to: request, count: count)
             _ = try await socket.send(response.span, to: from)
-        } catch Loop.Error.terminated {
+        } catch EventError.terminated, EventError.cancelled {
             return
         } catch {
             Issue.record("mock DNS server failed: \(error)")
-            await loop.terminate()
             return
         }
     }
@@ -63,11 +62,11 @@ extension NetworkTests {
     func dnsMakeRequest() async throws {
         let (server, address) = try makeMockDNSServer()
 
-        Task {
+        let serverTask = Task {
             await serveMockDNS(server)
         }
 
-        Task {
+        let clientTask = Task {
             do {
                 let query = Message(domain: "dns.swiftstack.io", type: .a)
                 let response = try await DNS.makeRequest(
@@ -87,21 +86,22 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        await clientTask.value
+        serverTask.cancel()
+        await serverTask.value
     }
 
     @Test("DNS.resolve(domain:)")
     func dnsResolve() async throws {
         let (server, address) = try makeMockDNSServer()
 
-        Task {
+        let serverTask = Task {
             await serveMockDNS(server)
         }
 
-        Task {
+        let clientTask = Task {
             do {
                 let addresses = try await DNS.resolve(
                     domain: "dns.swiftstack.io",
@@ -111,9 +111,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        await clientTask.value
+        serverTask.cancel()
+        await serverTask.value
     }
 }

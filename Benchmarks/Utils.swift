@@ -14,18 +14,7 @@ struct BenchmarkOutcome: Sendable {
 func runOnLoop<T: Sendable>(
     _ body: @escaping @Sendable () async throws -> T
 ) async throws -> T {
-    let task = Task {
-        do {
-            let value = try await body()
-            await loop.terminate()
-            return value
-        } catch {
-            await loop.terminate()
-            throw error
-        }
-    }
-    await loop.run(pollerTimeout: .zero)
-    return try await task.value
+    try await body()
 }
 
 func acceptConnections(

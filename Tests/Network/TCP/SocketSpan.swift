@@ -12,7 +12,7 @@ extension NetworkTests {
         let ready = Condition()
         let port: Port = 8100
 
-        Task {
+        let server = Task {
             do {
                 let listener = try await TCP.Socket()
                     .bind(to: "127.0.0.1", port: port)
@@ -35,7 +35,7 @@ extension NetworkTests {
             }
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let payload = UniqueArray<UInt8>(repeating: 0x2A, count: 64)
@@ -57,9 +57,9 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        await server.value
+        await client.value
     }
 }

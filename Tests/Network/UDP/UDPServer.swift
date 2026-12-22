@@ -13,7 +13,7 @@ extension NetworkTests {
 
         let fiveBytes: [UInt8] = [0, 1, 2, 3, 4]
 
-        Task {
+        let server = Task {
             do {
                 let server = try UDP.Server(host: "127.0.0.1", port: 8000)
                 await server.onData { datagram in
@@ -38,7 +38,7 @@ extension NetworkTests {
             }
         }
 
-        Task {
+        let client = Task {
             await #expect(throws: Never.self) {
                 let server = try Socket.Address("127.0.0.1", port: 8000)
                 let socket = try UDP.Socket()
@@ -56,10 +56,11 @@ extension NetworkTests {
                 let isExpected = matches(data, fiveBytes)
                 #expect(isExpected)
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        await client.value
+        server.cancel()
+        await server.value
     }
 
     @Test("UDP.Server chained api calls")

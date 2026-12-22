@@ -13,7 +13,7 @@ extension NetworkTests {
         let message = [UInt8]("ping".utf8)
         let ready = Condition()
 
-        Task {
+        let server = Task {
             do {
                 let socket = try await TCP.Socket()
                     .bind(to: "127.0.0.1", port: 3010)
@@ -30,11 +30,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
                 await ready.notify()
-                await loop.terminate()
             }
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let socket = try await TCP.Socket()
@@ -53,10 +52,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        await server.value
+        await client.value
     }
 
     @Test("TCP Socket IPv4")
@@ -64,7 +63,7 @@ extension NetworkTests {
         let message = [UInt8]("ping".utf8)
         let ready = Condition()
 
-        Task {
+        let server = Task {
             let socket = try await TCP.Socket(family: .inet)
                 .bind(to: "127.0.0.1", port: 3001)
                 .listen()
@@ -79,7 +78,7 @@ extension NetworkTests {
             _ = try await client.send(buffer.span)
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let socket = try await TCP.Socket(family: .inet)
@@ -98,10 +97,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 
     @Test("Socket IPv6")
@@ -109,7 +108,7 @@ extension NetworkTests {
         let message = [UInt8]("ping".utf8)
         let ready = Condition()
 
-        Task {
+        let server = Task {
             let socket = try await TCP.Socket(family: .inet6)
                 .bind(to: "::1", port: 3003)
                 .listen()
@@ -124,7 +123,7 @@ extension NetworkTests {
             _ = try await client.send(buffer.span)
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let socket = try await TCP.Socket(family: .inet6)
@@ -143,10 +142,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 
     @Test("Socket Unix")
@@ -163,7 +162,7 @@ extension NetworkTests {
 
         let ready = Condition()
 
-        Task {
+        let server = Task {
             let socket = try await TCP.Socket(family: .local)
                 .bind(to: .unix(path: address))
                 .listen()
@@ -179,7 +178,7 @@ extension NetworkTests {
             _ = try await client.send(buffer.span)
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let socket = try await TCP.Socket(family: .local)
@@ -198,10 +197,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 
     // AF_UNIX + SOCK_SEQPACKET is not supported on macOS.
@@ -214,7 +213,7 @@ extension NetworkTests {
 
         let ready = Condition()
 
-        Task {
+        let server = Task {
             do {
                 let socket = try await TCP.Socket(
                     .init(family: .local, type: .sequenced))
@@ -233,11 +232,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
                 await ready.notify()
-                await loop.terminate()
             }
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let socket = try await TCP.Socket(
@@ -257,10 +255,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        await server.value
+        await client.value
     }
     #endif
 
@@ -275,7 +273,7 @@ extension NetworkTests {
         let port = Port(rawValue: address.port)
         try probe.close()
 
-        Task {
+        let task = Task {
             do {
                 _ = try await TCP.Socket()
                     .connect(to: "127.0.0.1", port: port)
@@ -285,9 +283,8 @@ extension NetworkTests {
             } catch {
                 Issue.record("unexpected error: \(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        await task.value
     }
 }

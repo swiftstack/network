@@ -95,7 +95,7 @@ extension NetworkTests {
         let serverPort = Port(rawValue: .random(in: 20000...60000))
         let clientPort = Port(rawValue: .random(in: 20000...60000))
 
-        Task {
+        let server = Task {
             let socket = try await TCP.Socket()
                 .reusePort()
                 .bind(to: "127.0.0.1", port: serverPort)
@@ -105,7 +105,7 @@ extension NetworkTests {
             _ = try await socket.accept()
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let socket = try TCP.Socket()
@@ -126,10 +126,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 
     @Test("Socket.Address detect remote")
@@ -138,7 +138,7 @@ extension NetworkTests {
         let serverPort = Port(rawValue: .random(in: 20000...60000))
         let clientPort = Port(rawValue: .random(in: 20000...60000))
 
-        Task {
+        let server = Task {
             let socket = try await TCP.Socket()
                 .reusePort()
                 .bind(to: "127.0.0.1", port: serverPort)
@@ -148,7 +148,7 @@ extension NetworkTests {
             _ = try await socket.accept()
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let socket = try TCP.Socket()
@@ -169,10 +169,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 
     @Test("Socket.Address detect localhost v6")
@@ -181,7 +181,7 @@ extension NetworkTests {
         let serverPort = Port(rawValue: .random(in: 20000...60000))
         let clientPort = Port(rawValue: .random(in: 20000...60000))
 
-        Task {
+        let server = Task {
             let socket = try await TCP.Socket(family: .inet6)
                 .reusePort()
                 .bind(to: "::1", port: serverPort)
@@ -191,7 +191,7 @@ extension NetworkTests {
             _ = try await socket.accept()
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let socket = try TCP.Socket(family: .inet6)
@@ -212,10 +212,10 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 
     @Test("Socket.Address detect remote v6")
@@ -224,7 +224,7 @@ extension NetworkTests {
         let serverPort = Port(rawValue: .random(in: 20000...60000))
         let clientPort = Port(rawValue: .random(in: 20000...60000))
 
-        Task {
+        let server = Task {
             let socket = try await TCP.Socket(family: .inet6)
                 .reusePort()
                 .bind(to: "::1", port: serverPort)
@@ -234,7 +234,7 @@ extension NetworkTests {
             _ = try await socket.accept()
         }
 
-        Task {
+        let client = Task {
             await ready.wait()
             do {
                 let socket = try TCP.Socket(family: .inet6)
@@ -255,9 +255,9 @@ extension NetworkTests {
             } catch {
                 Issue.record("\(error)")
             }
-            await loop.terminate()
         }
 
-        await loop.run()
+        try await server.value
+        await client.value
     }
 }

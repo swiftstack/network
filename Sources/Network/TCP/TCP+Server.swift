@@ -65,7 +65,7 @@ extension TCP {
                 do {
                     let client = try await socket.accept()
                     Task { await onClient(client) }
-                } catch Loop.Error.terminated {
+                } catch EventError.terminated, EventError.cancelled {
                     return
                 } catch {
                     await onError(error)
