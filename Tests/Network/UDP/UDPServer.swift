@@ -72,4 +72,18 @@ extension NetworkTests {
 
         #expect(address == "127.0.0.1:8001")
     }
+
+    @Test("UDP.Server stop terminates the receive loop")
+    func udpServerStop() async throws {
+        let server = try UDP.Server(host: "127.0.0.1", port: 8002)
+        try await server.bind()
+
+        let loop = Task { await server.startAsync() }
+        await server.stop()
+
+        let finished = await completes(within: .seconds(2)) {
+            await loop.value
+        }
+        #expect(finished)
+    }
 }

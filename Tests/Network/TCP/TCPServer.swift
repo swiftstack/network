@@ -75,4 +75,19 @@ extension NetworkTests {
 
         #expect(server.address == "127.0.0.1:5001")
     }
+
+    @Test("TCP.Server stop terminates the accept loop")
+    func tcpServerStop() async throws {
+        let server = try TCP.Server(host: "127.0.0.1", port: 5002)
+        try await server.bind()
+        try await server.listen()
+
+        let loop = Task { await server.startAsync() }
+        await server.stop()
+
+        let finished = await completes(within: .seconds(2)) {
+            await loop.value
+        }
+        #expect(finished)
+    }
 }
