@@ -9,5 +9,6 @@ extension DNS {
         case invalidResourceNSName
         case invalidOffset
         case invalidMessage
+        case truncated
     }
 }

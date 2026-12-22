@@ -1,10 +1,9 @@
 import _Concurrency
 import Platform
+import Synchronization
 
 struct DNS {
-    // FIXME:
-    @MainActor
-    static var cache = [String: [IPAddress]]()
+    static let cache = Cache()
 
     static let nameservers: [IPAddress] = [.v4(IPv4(8, 8, 8, 8))]
 
@@ -32,8 +31,24 @@ struct DNS {
             into: &buffer,
             deadline: deadline)
 
-        return try Message(
+        let response = try Message(
             from: buffer.span.extracting(first: result.count))
+        guard response.id == query.id else {
+            throw DNS.Error.invalidMessage
+        }
+        guard response.type == .response else {
+            throw DNS.Error.invalidMessage
+        }
+        guard response.kind == query.kind else {
+            throw DNS.Error.invalidMessage
+        }
+        guard !response.isTruncated else {
+            throw DNS.Error.truncated
+        }
+        guard response.responseCode == .noError else {
+            throw DNS.Error.invalidResponseCode
+        }
+        return response
     }
 
     public static func resolve(
@@ -42,9 +57,13 @@ struct DNS {
         deadline: Instant? = nil,
         server: Socket.Address? = nil
     ) async throws -> [IPAddress] {
-        // TODO: separate by resource type
-        guard await cache[domain] == nil else {
-            return await cache[domain]!
+        let key = Cache.Key(
+            domain: domain,
+            type: type.rawValue,
+            server: server?.description)
+        let now = ContinuousClock.now
+        if let addresses = cache.value(for: key, at: now) {
+            return addresses
         }
 
         let response = try await makeRequest(
@@ -52,19 +71,67 @@ struct DNS {
             deadline: deadline,
             server: server)
 
-        let result = response.answer.reduce([IPAddress]()) { result, next in
-            var result = result
-            if case let .a(address) = next.data {
-                result.append(.v4(address))
-            } else if case let .aaaa(address) = next.data {
-                result.append(.v6(address))
+        var result = [IPAddress]()
+        for record in response.answer {
+            switch record.data {
+            case .a(let address): result.append(.v4(address))
+            case .aaaa(let address): result.append(.v6(address))
+            case .ns: break
             }
-            return result
         }
 
-        await MainActor.run {
-            cache[domain] = result
-        }
+        let ttl = response.answer.map(\.ttl).min() ?? 0
+        cache.insert(result, for: key, ttl: ttl, at: ContinuousClock.now)
         return result
+    }
+}
+
+extension DNS {
+    /// A bounded cache keyed by the whole query, so an A result is never
+    /// served for an AAAA lookup or for another nameserver.
+    final class Cache: Sendable {
+        struct Key: Hashable {
+            let domain: String
+            let type: UInt16
+            let server: String?
+        }
+
+        struct Entry {
+            let addresses: [IPAddress]
+            let expires: ContinuousClock.Instant
+        }
+
+        private let state = Mutex<[Key: Entry]>([:])
+        private let limit = 1024
+
+        func value(
+            for key: Key,
+            at now: ContinuousClock.Instant
+        ) -> [IPAddress]? {
+            state.withLock { cache in
+                guard let entry = cache[key] else { return nil }
+                guard entry.expires > now else {
+                    cache[key] = nil
+                    return nil
+                }
+                return entry.addresses
+            }
+        }
+
+        func insert(
+            _ addresses: [IPAddress],
+            for key: Key,
+            ttl: Int,
+            at now: ContinuousClock.Instant
+        ) {
+            guard !addresses.isEmpty, ttl > 0 else { return }
+            let expires = now + .seconds(min(ttl, 300))
+            state.withLock { cache in
+                if cache.count >= limit {
+                    cache.removeAll(keepingCapacity: true)
+                }
+                cache[key] = Entry(addresses: addresses, expires: expires)
+            }
+        }
     }
 }
