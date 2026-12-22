@@ -8,6 +8,12 @@ extension UDP {
         let socket: UDP.Socket
         var isBound = false
 
+        private var isStarted = false
+        private var isStopped = false
+
+        /// Reused between datagrams; each datagram copies only its own bytes.
+        var receiveBuffer = UniqueArray<UInt8>(repeating: 0, count: 16384)
+
         public nonisolated var address: String {
             return endpoint.rawValue
         }
@@ -26,11 +32,11 @@ extension UDP {
         }
 
         public typealias Address = Network.Socket.Address
-        public typealias OnData = (Datagram) async -> Void
-        public typealias OnError = (Swift.Error) async -> Void
+        public typealias OnData = @Sendable (Datagram) async -> Void
+        public typealias OnError = @Sendable (Swift.Error) async -> Void
 
-        lazy var onData: OnData = handleData
-        lazy var onError: OnError = handleError
+        var onData: OnData = { _ in }
+        var onError: OnError = { _ in }
 
         public init(_ endpoint: Endpoint) throws {
             self.endpoint = endpoint
@@ -71,33 +77,52 @@ extension UDP {
         }
 
         public func start() async throws {
+            guard !isStarted else {
+                return
+            }
+            isStarted = true
+            isStopped = false
+            defer { isStarted = false }
+
             if !isBound {
                 try await bind()
             }
             await startAsync()
         }
 
+        /// Wakes the receive loop and closes the socket.
+        public func stop() {
+            isStopped = true
+            try? socket.close()
+        }
+
         func startAsync() async {
-            while true {
+            while !isStopped {
                 do {
-                    var bytes = UniqueArray<UInt8>(
-                        repeating: 0,
-                        count: 16348)
+                    var buffer = UniqueArray<UInt8>()
+                    swap(&buffer, &receiveBuffer)
+                    defer { swap(&buffer, &receiveBuffer) }
+
                     let (count, from) = try await socket
-                        .receive(into: &bytes)
-                    bytes.removeLast(bytes.count - count)
-                    let datagram = Datagram(bytes: consume bytes, from: from)
+                        .receive(into: &buffer)
+                    let bytes = UniqueArray(
+                        copying: buffer.span.extracting(first: count))
+                    let datagram = Datagram(bytes: bytes, from: from)
                     Task { await onData(datagram) }
                 } catch EventError.terminated, EventError.cancelled {
                     return
                 } catch {
                     await onError(error)
+                    if isStopped {
+                        return
+                    }
+                    // A permanent socket error would otherwise spin forever.
+                    if let error = error as? Network.Socket.Error,
+                        !error.shouldTryAgain {
+                        return
+                    }
                 }
             }
         }
-
-        func handleData(_ datagram: Datagram) async {}
-
-        func handleError (_ error: Swift.Error) async {}
     }
 }

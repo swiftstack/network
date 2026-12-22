@@ -7,6 +7,9 @@ extension TCP {
         let endpoint: Endpoint
         let socket: TCP.Socket
 
+        private var isStarted = false
+        private var isStopped = false
+
         public nonisolated var address: String {
             return endpoint.rawValue
         }
@@ -14,8 +17,8 @@ extension TCP {
         public typealias OnClient = @Sendable (TCP.Socket) async -> Void
         public typealias OnError = @Sendable (Swift.Error) async -> Void
 
-        lazy var onClient: OnClient = handleClient
-        lazy var onError: OnError = handleError
+        var onClient: OnClient = { socket in try? socket.close() }
+        var onError: OnError = { _ in }
 
         public init(_ endpoint: Endpoint) throws {
             self.endpoint = endpoint
@@ -63,13 +66,26 @@ extension TCP {
         }
 
         public func start() async throws {
+            guard !isStarted else {
+                return
+            }
+            isStarted = true
+            isStopped = false
+            defer { isStarted = false }
+
             try await bind()
             try listen()
             await startAsync()
         }
 
+        /// Wakes the accept loop and closes the listening socket.
+        public func stop() {
+            isStopped = true
+            try? socket.close()
+        }
+
         func startAsync() async {
-            while true {
+            while !isStopped {
                 do {
                     let client = try await socket.accept()
                     Task { await onClient(client) }
@@ -77,14 +93,16 @@ extension TCP {
                     return
                 } catch {
                     await onError(error)
+                    if isStopped {
+                        return
+                    }
+                    // A permanent socket error would otherwise spin forever.
+                    if let error = error as? Network.Socket.Error,
+                        !error.shouldTryAgain {
+                        return
+                    }
                 }
             }
         }
-
-        func handleClient (_ socket: Socket) async {
-            try? socket.close()
-        }
-
-        func handleError (_ error: Swift.Error) async {}
     }
 }
