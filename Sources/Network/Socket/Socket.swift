@@ -12,9 +12,9 @@ public struct Socket: ~Copyable, Sendable {
     private init(descriptor: consuming Descriptor) throws {
         self.descriptor = descriptor
     #if os(macOS)
-        self.noSignalPipe = true
+        try self.setOption(.noSignalPipe, to: true)
     #endif
-        self.reuseAddr = true
+        try self.setOption(.reuseAddr, to: true)
         self.isNonBlocking = true
     }
 

@@ -30,35 +30,13 @@ extension Socket {
         #endif
     }
 
-    #if os(macOS) || os(iOS)
-    var noSignalPipe: Bool {
-        get { try! getOption(.noSignalPipe) }
-        nonmutating set { try! setOption(.noSignalPipe, to: newValue) }
-    }
-    #endif
-
-    var reuseAddr: Bool {
-        get { try! getOption(.reuseAddr) }
-        nonmutating set { try! setOption(.reuseAddr, to: newValue) }
-    }
-
-    var reusePort: Bool {
-        get { try! getOption(.reusePort) }
-        nonmutating set { try! setOption(.reusePort, to: newValue) }
-    }
-
-    var broadcast: Bool {
-        get { try! getOption(.broadcast) }
-        nonmutating set { try! setOption(.broadcast, to: newValue) }
-    }
-
     // MARK: Utils
 
-    private func getOption(_ option: Option) throws -> Bool {
+    func getOption(_ option: Option) throws -> Bool {
         return try getValue(for: option.rawValue)
     }
 
-    private func setOption(_ option: Option, to value: Bool) throws {
+    func setOption(_ option: Option, to value: Bool) throws {
         try setValue(value, for: option.rawValue)
     }
 

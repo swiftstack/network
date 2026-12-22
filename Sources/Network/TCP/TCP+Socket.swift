@@ -17,8 +17,8 @@ public enum TCP {
         }
 
         @discardableResult
-        public func reusePort() -> Self {
-            self.socket.reusePort = true
+        public func reusePort() throws -> Self {
+            try self.socket.setOption(.reusePort, to: true)
             return self
         }
 

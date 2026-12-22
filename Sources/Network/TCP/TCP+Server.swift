@@ -46,8 +46,8 @@ extension TCP {
         }
 
         @discardableResult
-        public func reusePort() -> Self {
-            socket.reusePort()
+        public func reusePort() throws -> Self {
+            try socket.reusePort()
             return self
         }
 

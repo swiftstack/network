@@ -270,18 +270,38 @@ extension in6_addr {
 
 // Equatable
 
-extension sockaddr_in: @retroactive Equatable {}
-extension sockaddr_in6: @retroactive Equatable {}
-extension sockaddr_un: @retroactive Equatable {}
 extension in_addr: @retroactive Equatable {}
 extension in6_addr: @retroactive Equatable {}
 
 protocol NativeStructEquatable {}
-extension sockaddr_in: NativeStructEquatable {}
-extension sockaddr_in6: NativeStructEquatable {}
-extension sockaddr_un: NativeStructEquatable {}
 extension in_addr: NativeStructEquatable {}
 extension in6_addr: NativeStructEquatable {}
+
+// Compare the fields, not the raw bytes: the C structs contain padding and
+// the unix path has trailing garbage after the terminating zero.
+extension sockaddr_in: @retroactive Equatable {
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.sin_family == rhs.sin_family
+            && lhs.sin_port == rhs.sin_port
+            && lhs.sin_addr == rhs.sin_addr
+    }
+}
+
+extension sockaddr_in6: @retroactive Equatable {
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.sin6_family == rhs.sin6_family
+            && lhs.sin6_port == rhs.sin6_port
+            && lhs.sin6_addr == rhs.sin6_addr
+            && lhs.sin6_scope_id == rhs.sin6_scope_id
+    }
+}
+
+extension sockaddr_un: @retroactive Equatable {
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.sun_family == rhs.sun_family
+            && lhs.address == rhs.address
+    }
+}
 
 extension NativeStructEquatable {
     public static func == (lhs: Self, rhs: Self) -> Bool {

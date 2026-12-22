@@ -65,7 +65,7 @@ extension UDP {
 
         @discardableResult
         public func reusePort() async throws -> Self {
-            socket.reusePort()
+            try socket.reusePort()
             return self
         }
 

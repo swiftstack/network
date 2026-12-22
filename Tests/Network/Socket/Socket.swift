@@ -17,7 +17,8 @@ extension NetworkTests {
     @Test("socket.reuseAddr")
     func socketReuseAddr() async throws {
         let socket = try Socket()
-        #expect(socket.reuseAddr == true)
+        let reuseAddr = try socket.getOption(.reuseAddr)
+        #expect(reuseAddr == true)
     }
 
     @Test("unix socket.reuseAddr")
@@ -32,24 +33,29 @@ extension NetworkTests {
     @Test("socket.reusePort")
     func socketReusePort() async throws {
         let socket = try Socket()
-        #expect(socket.reusePort == false)
-        socket.reusePort = true
-        #expect(socket.reusePort == true)
+        let reusePort = try socket.getOption(.reusePort)
+        #expect(reusePort == false)
+        try socket.setOption(.reusePort, to: true)
+        let reusePortSet = try socket.getOption(.reusePort)
+        #expect(reusePortSet == true)
     }
 
     #if os(macOS)
     @Test("socket.noSignalPipe")
     func socketNoSignalPipe() async throws {
         let socket = try Socket()
-        #expect(socket.noSignalPipe == true)
+        let noSignalPipe = try socket.getOption(.noSignalPipe)
+        #expect(noSignalPipe == true)
     }
     #endif
 
     @Test("socket.broadcast")
     func socketBroadcast() async throws {
         let socket = try Socket()
-        #expect(socket.broadcast == false)
-        socket.broadcast = true
-        #expect(socket.broadcast == true)
+        let broadcast = try socket.getOption(.broadcast)
+        #expect(broadcast == false)
+        try socket.setOption(.broadcast, to: true)
+        let broadcastSet = try socket.getOption(.broadcast)
+        #expect(broadcastSet == true)
     }
 }
