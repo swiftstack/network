@@ -12,7 +12,7 @@ public enum TCP {
             try socket = .init(family: family, type: .stream)
         }
 
-        public init(_ socket: Network.Socket) throws {
+        public init(_ socket: consuming Network.Socket) throws {
             self.socket = socket
         }
 
@@ -93,7 +93,7 @@ public enum TCP {
             return try await receive(to: &span, deadline: deadline)
         }
 
-        fileprivate func awaitIfNeeded<T>(
+        fileprivate func awaitIfNeeded<T: ~Copyable>(
             event: IOEvent,
             deadline: Instant? = nil,
             _ task: () throws -> T

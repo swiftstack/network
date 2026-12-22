@@ -11,7 +11,7 @@ public enum UDP {
             try socket = .init(family: family, type: .datagram)
         }
 
-        private init(socket: Network.Socket) throws {
+        private init(socket: consuming Network.Socket) throws {
             self.socket = socket
         }
 
@@ -64,7 +64,7 @@ public enum UDP {
             return try await receive(to: &span, deadline: deadline)
         }
 
-        fileprivate func awaitIfNeeded<T>(
+        fileprivate func awaitIfNeeded<T: ~Copyable>(
             event: IOEvent,
             deadline: Instant?,
             _ task: () throws -> T

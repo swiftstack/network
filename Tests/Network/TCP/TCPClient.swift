@@ -31,7 +31,7 @@ extension NetworkTests {
         let client = Task {
             await ready.wait()
             do {
-                let stream = try await TCP.Client(host: "127.0.0.1", port: 6000)
+                var stream = try await TCP.Client(host: "127.0.0.1", port: 6000)
                     .connect()
                 #expect(try await stream.write(fiveBytes.span) == 5)
 

@@ -1,13 +1,12 @@
 import Platform
 
-public final class Socket: Sendable {
+public struct Socket: ~Copyable, Sendable {
     public let descriptor: Descriptor
 
-    public convenience init(family: Family = .inet, type: Type = .stream) throws {
-        let descriptor = try Platform.openSocket(
+    public init(family: Family = .inet, type: Type = .stream) throws {
+        try self.init(descriptor: Platform.openSocket(
             family: family.rawValue,
-            type: type.rawValue)
-        try self.init(descriptor: descriptor)
+            type: type.rawValue))
     }
 
     private init(descriptor: consuming Descriptor) throws {
@@ -19,8 +18,7 @@ public final class Socket: Sendable {
         self.isNonBlocking = true
     }
 
-    @discardableResult
-    public func bind(to address: Address) throws -> Self {
+    public func bind(to address: Address) throws {
         do {
             switch address {
             case .ip4(let address): try Platform.bind(descriptor, to: address)
@@ -30,17 +28,14 @@ public final class Socket: Sendable {
         } catch let error as SystemError {
             throw Socket.Error(error)
         }
-        return self
     }
 
-    @discardableResult
-    public func listen(backlog: Int = 256) throws -> Self {
+    public func listen(backlog: Int = 256) throws {
         do {
             try Platform.listen(descriptor, backlog: Int32(backlog))
         } catch let error as SystemError {
             throw Socket.Error(error)
         }
-        return self
     }
 
     public func accept() throws -> Socket {
@@ -51,8 +46,7 @@ public final class Socket: Sendable {
         }
     }
 
-    @discardableResult
-    public func connect(to address: Address) throws -> Self {
+    public func connect(to address: Address) throws {
         do {
             switch address {
             case .ip4(let address): try Platform.connect(descriptor, to: address)
@@ -62,7 +56,6 @@ public final class Socket: Sendable {
         } catch let error as SystemError {
             throw Socket.Error(error)
         }
-        return self
     }
 
     public func close() throws {

@@ -20,7 +20,7 @@ extension NetworkTests {
             await ready.notify()
 
             let server = try await listener.accept()
-            let stream = TCP.Stream(socket: server)
+            var stream = TCP.Stream(socket: server)
 
             var buffer = UniqueArray<UInt8>(
                 repeating: 0,
@@ -38,7 +38,7 @@ extension NetworkTests {
             do {
                 let client = try await TCP.Socket()
                     .connect(to: "127.0.0.1", port: 7000)
-                let stream = TCP.Stream(socket: client)
+                var stream = TCP.Stream(socket: client)
                 #expect(try await stream.write(fiveBytes.span) == 5)
 
                 var buffer = UniqueArray<UInt8>(
@@ -77,7 +77,7 @@ extension NetworkTests {
             await ready.wait()
             let client = try await TCP.Socket()
                 .connect(to: "127.0.0.1", port: 7001)
-            let stream = TCP.Stream(socket: client)
+            var stream = TCP.Stream(socket: client)
             // Close only after the server accepted: otherwise accept can reuse
             // the closed descriptor and the stream stops failing with EBADF.
             await accepted.wait()

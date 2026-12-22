@@ -55,9 +55,16 @@ extension TCP {
             return self
         }
 
+        // @testable
+        @discardableResult
+        func listen() throws -> Self {
+            try socket.listen()
+            return self
+        }
+
         public func start() async throws {
             try await bind()
-            try socket.listen()
+            try listen()
             await startAsync()
         }
 

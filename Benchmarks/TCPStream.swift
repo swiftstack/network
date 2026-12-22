@@ -74,15 +74,15 @@ private func streamClient(
     let socket = try await TCP.Socket().connect(to: "127.0.0.1", port: port)
     defer { try? socket.close() }
 
-    let stream = BufferedStream(
+    var stream = BufferedStream(
         baseStream: TCP.Stream(socket: socket),
         capacity: streamBufferCapacity)
     let payload = makePayload(byteCount)
     var received = UniqueArray<UInt8>(repeating: 0, count: byteCount)
 
     for _ in 0..<messages {
-        try await streamWrite(stream, payload.span)
-        try await streamRead(stream, into: &received)
+        try await streamWrite(&stream, payload.span)
+        try await streamRead(&stream, into: &received)
         guard received == payload else {
             throw BenchmarkError.invalidData
         }
@@ -95,15 +95,15 @@ private func streamEcho(
     byteCount: Int,
     messages: Int
 ) async {
-    let stream = BufferedStream(
+    var stream = BufferedStream(
         baseStream: TCP.Stream(socket: socket),
         capacity: streamBufferCapacity)
     var buffer = UniqueArray<UInt8>(repeating: 0, count: byteCount)
 
     do {
         for _ in 0..<messages {
-            try await streamRead(stream, into: &buffer)
-            try await streamWrite(stream, buffer.span)
+            try await streamRead(&stream, into: &buffer)
+            try await streamWrite(&stream, buffer.span)
         }
     } catch {
         // The peer closed or the loop stopped; the client reports the failure.
@@ -111,7 +111,7 @@ private func streamEcho(
 }
 
 private func streamRead(
-    _ stream: borrowing BufferedStream<TCP.Stream>,
+    _ stream: inout BufferedStream<TCP.Stream>,
     into buffer: inout UniqueArray<UInt8>
 ) async throws {
     var total = 0
@@ -127,7 +127,7 @@ private func streamRead(
 }
 
 private func streamWrite(
-    _ stream: borrowing BufferedStream<TCP.Stream>,
+    _ stream: inout BufferedStream<TCP.Stream>,
     _ bytes: Span<UInt8>
 ) async throws {
     var total = 0

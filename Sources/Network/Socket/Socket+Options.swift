@@ -15,7 +15,7 @@ extension Socket {
         get {
             return descriptor.status & O_NONBLOCK != 0
         }
-        set {
+        nonmutating set {
             switch newValue {
             case true: descriptor.status |= O_NONBLOCK
             case false: descriptor.status &= ~O_NONBLOCK
@@ -33,23 +33,23 @@ extension Socket {
     #if os(macOS) || os(iOS)
     var noSignalPipe: Bool {
         get { try! getOption(.noSignalPipe) }
-        set { try! setOption(.noSignalPipe, to: newValue) }
+        nonmutating set { try! setOption(.noSignalPipe, to: newValue) }
     }
     #endif
 
     var reuseAddr: Bool {
         get { try! getOption(.reuseAddr) }
-        set { try! setOption(.reuseAddr, to: newValue) }
+        nonmutating set { try! setOption(.reuseAddr, to: newValue) }
     }
 
     var reusePort: Bool {
         get { try! getOption(.reusePort) }
-        set { try! setOption(.reusePort, to: newValue) }
+        nonmutating set { try! setOption(.reusePort, to: newValue) }
     }
 
     var broadcast: Bool {
         get { try! getOption(.broadcast) }
-        set { try! setOption(.broadcast, to: newValue) }
+        nonmutating set { try! setOption(.broadcast, to: newValue) }
     }
 
     // MARK: Utils

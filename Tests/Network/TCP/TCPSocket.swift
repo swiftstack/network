@@ -264,8 +264,8 @@ extension NetworkTests {
 
     @Test("TCP Socket connect refused")
     func socketConnectRefused() async throws {
-        let probe = try Socket()
-            .bind(to: try Socket.Address("127.0.0.1", port: 0))
+        var probe = try Socket()
+        try probe.bind(to: try Socket.Address("127.0.0.1", port: 0))
         guard case .ip4(let address) = probe.selfAddress else {
             Issue.record("expected an IPv4 address")
             return

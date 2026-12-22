@@ -1,25 +1,21 @@
 import Platform
 
 extension Socket {
-    @discardableResult
-    public func bind(to address: String, port: Port) throws -> Self {
+    public func bind(to address: String, port: Port) throws {
         try bind(to: try Address(address, port: port))
     }
 
-    @discardableResult
-    public func bind(to address: String) throws -> Self {
+    public func bind(to address: String) throws {
         try bind(to: try Address(unix: address))
     }
 }
 
 extension Socket {
-    @discardableResult
-    public func connect(to address: String, port: Port) throws -> Self {
+    public func connect(to address: String, port: Port) throws {
         try connect(to: try Address(address, port: port))
     }
 
-    @discardableResult
-    public func connect(to address: String) throws -> Self {
+    public func connect(to address: String) throws {
         try connect(to: try Address(address))
     }
 }

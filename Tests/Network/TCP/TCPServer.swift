@@ -33,8 +33,10 @@ extension NetworkTests {
                         }
                     }
                 }
+                try await server.bind()
+                try await server.listen()
                 await ready.notify()
-                try await server.start()
+                await server.startAsync()
             } catch {
                 // fixes build failure
                 #expect(throws: Never.self) {

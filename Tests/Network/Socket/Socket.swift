@@ -7,9 +7,11 @@ extension NetworkTests {
 
     @Test("Socket")
     func socket() async throws {
-        let socket = try Socket().bind(to: "127.0.0.1", port: 3000)
+        var socket = try Socket()
+        try socket.bind(to: "127.0.0.1", port: 3000)
         #expect(try .ip4(.init("127.0.0.1", 3000)) == socket.selfAddress)
-        #expect(socket.isNonBlocking)
+        let isNonBlocking = socket.isNonBlocking
+        #expect(isNonBlocking)
     }
 
     @Test("socket.reuseAddr")
